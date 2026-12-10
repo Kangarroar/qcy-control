@@ -243,8 +243,7 @@ public sealed class QcyDeviceClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// The touch map (000D) is key/action byte pairs. A write is stored at once, but the earbuds only load
-    /// it when they boot, i.e. after going back in the case (verified on MeloBuds Pro fw 2.0.6). The layout
+    /// The touch map (000D) is key/action byte pairs; 0x2B writes are ignored on the MeloBuds Pro. The layout
     /// is kept as read, filler <c>00 00</c> pairs included; only the action byte for <paramref name="key"/> changes.
     /// </summary>
     public async Task SetKeyActionAsync(byte key, byte action, CancellationToken cancellationToken = default)

@@ -145,7 +145,6 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Game mode" />
-                        <TextBlock Text="Lower audio latency" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
                                   IsChecked="{Binding GameMode, Mode=OneWay}"
@@ -168,7 +167,6 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Wear detection" />
-                        <TextBlock Text="Pause when a bud comes out" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
                                   IsChecked="{Binding WearDetection, Mode=OneWay}"
@@ -190,7 +188,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Sleep mode" />
-                        <TextBlock Text="Touch controls off, so you don't mistouch" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                        <TextBlock Text="Disables touch controls" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
                                   IsChecked="{Binding SleepMode, Mode=OneWay}"
@@ -206,7 +204,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Touch controls: written to 000D, loaded by the buds when they boot -->
+        <!-- Touch controls: key/action pairs written to 000D -->
         <TextBlock Text="Touch controls" Style="{StaticResource Section}" />
         <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -267,8 +265,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="Changes apply after the buds go back in the case. Long press is not configurable here."
-                           Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,10,0,0" />
             </StackPanel>
         </Border>
 
@@ -283,7 +279,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Multipoint" />
-                        <TextBlock Text="Stay connected to two devices · buds restart" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                        <TextBlock Text="Restarts the buds" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
                                   IsChecked="{Binding Multipoint, Mode=OneWay}"
@@ -306,7 +302,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="LDAC" />
-                        <TextBlock Text="Hi-res codec on Android · buds restart" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                        <TextBlock Text="Restarts the buds" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
                                   IsChecked="{Binding Ldac, Mode=OneWay}"
@@ -333,7 +329,6 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Prompt volume" />
-                        <TextBlock Text="Voice prompts and tones" Style="{StaticResource Sub}" Margin="0,2,0,0" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Style="{StaticResource Sub}" VerticalAlignment="Center">
                         <Run Text="{Binding PromptVolume, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding PromptVolumeMax, Mode=OneWay}" />

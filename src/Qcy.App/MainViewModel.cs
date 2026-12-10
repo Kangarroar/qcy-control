@@ -67,11 +67,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }));
         ToggleSleepCommand = new AsyncCommand(_ => Run(client =>
             client.SetSleepModeAsync(client.State.SleepModeEnabled != true)));
-        SetTouchCommand = new AsyncCommand(parameter => Run(async client =>
+        SetTouchCommand = new AsyncCommand(parameter => Run(client =>
         {
             var choice = (TouchChoice)parameter!;
-            await client.SetKeyActionAsync(choice.Key, choice.Action);
-            SetMessage("Saved · put the buds in the case once to apply");
+            return client.SetKeyActionAsync(choice.Key, choice.Action);
         }));
         RefreshCommand = new AsyncCommand(_ => Run(client => client.RefreshAsync()));
         _loop = ConnectionLoopAsync(_lifetime.Token);
@@ -157,7 +156,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public bool SleepMode => _state?.SleepModeEnabled == true;
     public bool HasSleepMode => _state?.SleepModeEnabled is not null;
 
-    // ── Touch controls (000D key/action pairs; applied when the buds boot) ──
+    // ── Touch controls (000D key/action pairs) ──
     // Keys and actions from OpenQCY, checked on MeloBuds Pro: 01 L single (0B cycles noise mode),
     // 02 R single, 03/04 L/R double, 05/06 L/R triple. Long press is not in this map.
     private static readonly (string Label, byte Action)[] TouchActions =

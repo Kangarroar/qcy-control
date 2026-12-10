@@ -19,6 +19,9 @@ object Palette {
     val Accent = Color(0xFFFFAE00)
     val OnAccent = Color(0xFF1A1200)
     val Warn = Color(0xFFF07167)
+    val Outline = Color(0xFF5C5E66)
+    val AccentContainer = Color(0xFF4A3A12)
+    val OnAccentContainer = Color(0xFFFFDEA6)
 }
 
 private val colors = darkColorScheme(
@@ -26,8 +29,9 @@ private val colors = darkColorScheme(
     onPrimary = Palette.OnAccent,
     primaryContainer = Palette.Accent,
     onPrimaryContainer = Palette.OnAccent,
-    secondaryContainer = Palette.Accent,
-    onSecondaryContainer = Palette.OnAccent,
+    // Tonal container: selected chips/segments and progress/slider tracks.
+    secondaryContainer = Palette.AccentContainer,
+    onSecondaryContainer = Palette.OnAccentContainer,
     background = Palette.Bg,
     onBackground = Palette.Fg,
     surface = Palette.Bg,
@@ -39,7 +43,7 @@ private val colors = darkColorScheme(
     surfaceContainer = Palette.Card,
     surfaceContainerHigh = Palette.Card,
     surfaceContainerHighest = Palette.Track,
-    outline = Palette.Track,
+    outline = Palette.Outline,
     outlineVariant = Palette.Track,
     error = Palette.Warn,
 )

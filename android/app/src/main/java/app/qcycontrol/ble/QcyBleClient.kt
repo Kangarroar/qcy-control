@@ -170,7 +170,7 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
         confirm(0x10) { it.sleepMode == enabled }
     }
 
-    /** Stores a touch action; the buds load it on their next boot (back in the case). */
+    /** Rewrites the touch map (000D) with only [key]'s action changed, then checks the readback. */
     suspend fun setTouchAction(key: Int, action: Int) {
         val current = read(QcyUuids.TOUCH_MAP) ?: throw QcyException("Touch controls not readable")
         val updated = Touch.withAction(current, key, action) ?: throw QcyException("No touch key %02X".format(key))

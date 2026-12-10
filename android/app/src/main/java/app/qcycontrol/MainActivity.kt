@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
             touch = viewModel::setTouchAction,
             multipoint = viewModel::setMultipoint,
             ldac = viewModel::setLdac,
+            messageShown = viewModel::messageShown,
         )
         setContent {
             QcyTheme {

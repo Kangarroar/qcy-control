@@ -71,6 +71,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() = stop()
 
+    fun messageShown() = _ui.update { it.copy(message = "") }
+
     fun permissionDenied() = _ui.update {
         it.copy(status = "Bluetooth permission needed", message = "Allow \"Nearby devices\" in the app's settings to connect.")
     }
@@ -133,7 +135,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         s.copy(touchMap = s.touchMap?.let { Touch.withAction(it, key, action) } ?: s.touchMap)
     }) {
         it.setTouchAction(key, action)
-        _ui.update { s -> s.copy(message = "Saved · put the buds in the case once to apply") }
     }
 
     fun setMultipoint(enabled: Boolean) = restartingCommand({ it.copy(multipoint = enabled) }) { it.setMultipoint(enabled) }

@@ -171,10 +171,9 @@ data class WearDetection(val enabled: Boolean, val raw: ByteArray) {
 }
 
 /**
- * Touch controls (characteristic 000D): key/action byte pairs, with filler `00 00` pairs. A write is stored
- * at once but the earbuds only load it when they boot, i.e. after going back in the case (MeloBuds Pro
- * fw 2.0.6). Long press is not in this map. Keys and actions follow OpenQCY; `0B` (cycle noise mode)
- * was seen on the Pro.
+ * Touch controls (characteristic 000D): key/action byte pairs, with filler `00 00` pairs; writes go to 000D
+ * (0x2B writes are ignored). Long press is not in this map. Keys and actions follow OpenQCY; `0B` (cycle
+ * noise mode) was seen on the MeloBuds Pro.
  */
 object Touch {
     data class Gesture(val label: String, val left: Int, val right: Int)
