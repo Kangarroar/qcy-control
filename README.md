@@ -55,6 +55,10 @@ Built on the protocol research and core code of [OpenQCY-Desktop](https://github
 by GiorgioRafael (MIT, see `THIRD-PARTY-LICENSE-OpenQCY.txt`). `Qcy.Core` started from that code; the apps, MeloBuds Pro
 support and the extra settings were written here.
 
+## License
+
+MIT, see [LICENSE](LICENSE).
+
 > [!IMPORTANT]
 > **Independent, unofficial app.** QCY Control is not affiliated with, sponsored, endorsed or supported by QCY or
 > Dongguan Hele Electronics Co., Ltd. "QCY" and "MeloBuds" are trademarks of their owners and are used here only to
