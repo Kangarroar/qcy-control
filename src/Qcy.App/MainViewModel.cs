@@ -65,6 +65,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             await client.SetLdacAsync(client.State.LdacEnabled != true);
             SetMessage("Earbuds restart to apply this · reconnecting");
         }));
+        ToggleSleepCommand = new AsyncCommand(_ => Run(client =>
+            client.SetSleepModeAsync(client.State.SleepModeEnabled != true)));
+        SetTouchCommand = new AsyncCommand(parameter => Run(async client =>
+        {
+            var choice = (TouchChoice)parameter!;
+            await client.SetKeyActionAsync(choice.Key, choice.Action);
+            SetMessage("Saved · put the buds in the case once to apply");
+        }));
         RefreshCommand = new AsyncCommand(_ => Run(client => client.RefreshAsync()));
         _loop = ConnectionLoopAsync(_lifetime.Token);
     }
@@ -86,6 +94,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public ICommand SetLevelCommand { get; }
     public ICommand ToggleGameModeCommand { get; }
     public ICommand ToggleWearCommand { get; }
+    public ICommand ToggleSleepCommand { get; }
+    public ICommand SetTouchCommand { get; }
     public ICommand ToggleMultipointCommand { get; }
     public ICommand ToggleLdacCommand { get; }
     public ICommand RefreshCommand { get; }
@@ -144,6 +154,41 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public bool HasGameMode => _state?.GameModeEnabled is not null;
     public bool WearDetection => _state?.WearDetectionEnabled == true;
     public bool HasWearDetection => _state?.WearDetectionProtocol is not null and not QcyWearDetectionProtocol.Unknown;
+    public bool SleepMode => _state?.SleepModeEnabled == true;
+    public bool HasSleepMode => _state?.SleepModeEnabled is not null;
+
+    // ── Touch controls (000D key/action pairs; applied when the buds boot) ──
+    // Keys and actions from OpenQCY, checked on MeloBuds Pro: 01 L single (0B cycles noise mode),
+    // 02 R single, 03/04 L/R double, 05/06 L/R triple. Long press is not in this map.
+    private static readonly (string Label, byte Action)[] TouchActions =
+    [
+        ("None", 0x00), ("Play / pause", 0x01), ("Previous", 0x02), ("Next", 0x03),
+        ("Volume up", 0x05), ("Volume down", 0x06), ("Noise mode", 0x0B), ("Game mode", 0x07),
+        ("Assistant", 0x04),
+    ];
+
+    public bool HasTouch => _state?.KeyFunctions.ContainsKey(0x01) == true;
+
+    public IReadOnlyList<TouchRow> TouchRows =>
+    [
+        Row("Single", 0x01, 0x02),
+        Row("Double", 0x03, 0x04),
+        Row("Triple", 0x05, 0x06),
+    ];
+
+    private TouchRow Row(string gesture, byte left, byte right) => new(gesture, Cell(left), Cell(right));
+
+    private TouchCell Cell(byte key)
+    {
+        var map = _state?.KeyFunctions;
+        byte? current = map is not null && map.TryGetValue(key, out var value) ? value : null;
+        var label = current is null ? "—" : TouchActions.FirstOrDefault(a => a.Action == current).Label ?? $"Action {current:X2}";
+        var choices = TouchActions
+            .Select(a => new TouchChoice(a.Label, key, a.Action, a.Action == current, SetTouchCommand))
+            .ToArray();
+        return new TouchCell(label, choices);
+    }
+
     public bool Multipoint => _state?.MultipointEnabled == true;
     public bool HasMultipoint => _state?.MultipointEnabled is not null;
     public bool Ldac => _state?.LdacEnabled == true;
@@ -446,6 +491,13 @@ internal static class DeviceStore
 }
 
 public sealed record LevelOption(string Label, byte Value, bool IsSelected);
+
+public sealed record TouchRow(string Gesture, TouchCell Left, TouchCell Right);
+
+public sealed record TouchCell(string Label, IReadOnlyList<TouchChoice> Choices);
+
+/// <summary>Carries its command because menu items live outside the window's visual tree.</summary>
+public sealed record TouchChoice(string Label, byte Key, byte Action, bool IsCurrent, ICommand Command);
 
 internal sealed class AsyncCommand(Func<object?, Task> execute) : ICommand
 {

@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             gameMode = viewModel::setGameMode,
             wear = viewModel::setWearDetection,
             promptVolume = viewModel::setPromptVolume,
+            sleepMode = viewModel::setSleepMode,
+            touch = viewModel::setTouchAction,
             multipoint = viewModel::setMultipoint,
             ldac = viewModel::setLdac,
         )

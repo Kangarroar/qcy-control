@@ -13,6 +13,7 @@ object QcyUuids {
     val NOTIFICATION: UUID = short("1002")
     val FIRMWARE: UUID = short("0007")
     val BATTERY: UUID = short("0008")
+    val TOUCH_MAP: UUID = short("000d")
     val CCCD: UUID = short("2902")
 
     const val COMPANY_ID = 0x521C
@@ -166,5 +167,42 @@ data class WearDetection(val enabled: Boolean, val raw: ByteArray) {
 
     companion object {
         fun parse(p: ByteArray) = if (p.size in 3..4) WearDetection(p.u(0) == 0x01, p.copyOf()) else null
+    }
+}
+
+/**
+ * Touch controls (characteristic 000D): key/action byte pairs, with filler `00 00` pairs. A write is stored
+ * at once but the earbuds only load it when they boot, i.e. after going back in the case (MeloBuds Pro
+ * fw 2.0.6). Long press is not in this map. Keys and actions follow OpenQCY; `0B` (cycle noise mode)
+ * was seen on the Pro.
+ */
+object Touch {
+    data class Gesture(val label: String, val left: Int, val right: Int)
+
+    val GESTURES = listOf(Gesture("Single", 0x01, 0x02), Gesture("Double", 0x03, 0x04), Gesture("Triple", 0x05, 0x06))
+
+    val ACTIONS = listOf(
+        0x00 to "None", 0x01 to "Play / pause", 0x02 to "Previous", 0x03 to "Next",
+        0x05 to "Volume up", 0x06 to "Volume down", 0x0B to "Noise mode", 0x07 to "Game mode",
+        0x04 to "Assistant",
+    )
+
+    fun label(action: Int?) = when (action) {
+        null -> "—"
+        else -> ACTIONS.firstOrNull { it.first == action }?.second ?: "Action %02X".format(action)
+    }
+
+    /** Action for [key] in a raw map, or null if the key is absent. */
+    fun actionOf(raw: ByteArray, key: Int): Int? {
+        for (i in 0 until raw.size - 1 step 2) if (raw.u(i) == key) return raw.u(i + 1)
+        return null
+    }
+
+    /** The raw map with only [key]'s action changed; null if the key is absent. */
+    fun withAction(raw: ByteArray, key: Int, action: Int): ByteArray? {
+        for (i in 0 until raw.size - 1 step 2) {
+            if (raw.u(i) == key) return raw.copyOf().also { it[i + 1] = action.toByte() }
+        }
+        return null
     }
 }

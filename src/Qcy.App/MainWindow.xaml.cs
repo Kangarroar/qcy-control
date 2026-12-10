@@ -21,6 +21,16 @@ public partial class MainWindow : Window
         Closed += async (_, _) => await _viewModel.DisposeAsync();
     }
 
+    /// <summary>Touch pickers open their menu on a normal click, under the button.</summary>
+    private void Pick_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.IsOpen = true;
+        }
+    }
+
     /// <summary>Only a real user gesture sends a write; binding/coercion never does.</summary>
     private void PromptVolume_Commit(object sender, RoutedEventArgs e)
     {

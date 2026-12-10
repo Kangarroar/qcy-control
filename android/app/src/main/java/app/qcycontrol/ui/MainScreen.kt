@@ -20,7 +20,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -40,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.qcycontrol.UiState
 import app.qcycontrol.protocol.NoiseControl
+import app.qcycontrol.protocol.Touch
 import kotlin.math.roundToInt
 
 class Actions(
@@ -62,6 +68,8 @@ class Actions(
     val gameMode: (Boolean) -> Unit,
     val wear: (Boolean) -> Unit,
     val promptVolume: (Int) -> Unit,
+    val sleepMode: (Boolean) -> Unit,
+    val touch: (key: Int, action: Int) -> Unit,
     val multipoint: (Boolean) -> Unit,
     val ldac: (Boolean) -> Unit,
 )
@@ -87,6 +95,8 @@ fun MainScreen(ui: UiState, actions: Actions) {
             NoiseCard(ui, actions)
             Section("Behaviour")
             BehaviourCard(ui, actions)
+            Section("Touch controls")
+            TouchCard(ui, actions)
             Section("Connection")
             ConnectionCard(ui, actions)
             Section("Sounds")
@@ -264,6 +274,83 @@ private fun BehaviourCard(ui: UiState, actions: Actions) = QcyCard {
         enabled = ui.canControl && ui.device.wear != null,
         onChange = actions.wear,
     )
+    HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Palette.Track)
+    SwitchRow(
+        title = "Sleep mode",
+        subtitle = "Touch controls off, so you don't mistouch",
+        checked = ui.device.sleepMode == true,
+        enabled = ui.canControl && ui.device.sleepMode != null,
+        onChange = actions.sleepMode,
+    )
+}
+
+// ── Touch controls ─────────────────────────────────────────────────────────
+
+@Composable
+private fun TouchCard(ui: UiState, actions: Actions) = QcyCard {
+    val map = ui.device.touchMap
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+        Spacer(Modifier.width(72.dp))
+        Text("Left", color = Palette.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        Text("Right", color = Palette.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+    }
+    for (gesture in Touch.GESTURES) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(gesture.label, color = Palette.Muted, fontSize = 14.sp, modifier = Modifier.width(72.dp))
+            TouchPicker(map, gesture.left, ui.canControl && map != null, actions, Modifier.weight(1f))
+            Spacer(Modifier.width(10.dp))
+            TouchPicker(map, gesture.right, ui.canControl && map != null, actions, Modifier.weight(1f))
+        }
+    }
+    Text(
+        "Changes apply after the buds go back in the case. Long press is not configurable here.",
+        color = Palette.Muted,
+        fontSize = 12.sp,
+        modifier = Modifier.padding(top = 10.dp),
+    )
+}
+
+@Composable
+private fun TouchPicker(map: ByteArray?, key: Int, enabled: Boolean, actions: Actions, modifier: Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val current = map?.let { Touch.actionOf(it, key) }
+    Box(modifier) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Palette.Inset)
+                .clickable(enabled = enabled) { open = true }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                Touch.label(current),
+                color = if (enabled) Palette.Fg else Palette.Muted,
+                fontSize = 14.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Text("▾", color = Palette.Muted, fontSize = 12.sp)
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(14.dp),
+            containerColor = Palette.Card,
+        ) {
+            for ((action, label) in Touch.ACTIONS) {
+                DropdownMenuItem(
+                    text = { Text(label, color = if (action == current) Palette.Accent else Palette.Fg) },
+                    onClick = {
+                        open = false
+                        if (action != current) actions.touch(key, action)
+                    },
+                )
+            }
+        }
+    }
 }
 
 // Both settings restart the earbuds to apply, so the link drops for ~10 s.

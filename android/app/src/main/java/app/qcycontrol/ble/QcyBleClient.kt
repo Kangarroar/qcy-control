@@ -16,6 +16,7 @@ import app.qcycontrol.protocol.NoiseControl
 import app.qcycontrol.protocol.QcyCommand
 import app.qcycontrol.protocol.QcyPacket
 import app.qcycontrol.protocol.QcyUuids
+import app.qcycontrol.protocol.Touch
 import app.qcycontrol.protocol.WearDetection
 import app.qcycontrol.protocol.hex
 import app.qcycontrol.protocol.u
@@ -42,6 +43,8 @@ data class QcyState(
     val wear: WearDetection? = null,
     val promptVolume: Int? = null,
     val promptVolumeMax: Int = 15,
+    val sleepMode: Boolean? = null,
+    val touchMap: ByteArray? = null,
     val multipoint: Boolean? = null,
     val ldac: Boolean? = null,
 )
@@ -115,7 +118,8 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
             _state.update { it.copy(firmware = formatVersion(v)) }
         }
         // Opcodes the MeloBuds Pro answers (0x2A wind detection gets no reply there).
-        for (opcode in intArrayOf(0x2C, 0x17, 0x09, 0x1D, 0x24, 0x23)) query(opcode)
+        for (opcode in intArrayOf(0x2C, 0x17, 0x09, 0x10, 0x1D, 0x24, 0x23)) query(opcode)
+        read(QcyUuids.TOUCH_MAP)?.takeIf { it.size >= 2 }?.let { map -> _state.update { it.copy(touchMap = map) } }
     }
 
     suspend fun refreshBattery() {
@@ -158,6 +162,23 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
         val target = value.coerceIn(0, max)
         send(0x1D, QcyPacket.pack(0x1D, target, max))
         confirm(0x1D) { it.promptVolume == target }
+    }
+
+    /** Sleep mode (0x10) turns touch controls off: `01` on / `02` off, off reads back as `00`. */
+    suspend fun setSleepMode(enabled: Boolean) {
+        send(0x10, QcyPacket.pack(0x10, if (enabled) 0x01 else 0x02))
+        confirm(0x10) { it.sleepMode == enabled }
+    }
+
+    /** Stores a touch action; the buds load it on their next boot (back in the case). */
+    suspend fun setTouchAction(key: Int, action: Int) {
+        val current = read(QcyUuids.TOUCH_MAP) ?: throw QcyException("Touch controls not readable")
+        val updated = Touch.withAction(current, key, action) ?: throw QcyException("No touch key %02X".format(key))
+        trace("000D write ${updated.hex()}")
+        write(QcyUuids.TOUCH_MAP, updated)
+        val stored = read(QcyUuids.TOUCH_MAP)
+        if (stored != null) _state.update { it.copy(touchMap = stored) }
+        if (stored == null || !stored.contentEquals(updated)) throw QcyException("Earbuds did not store the touch change")
     }
 
     suspend fun setMultipoint(enabled: Boolean) = writeExpectingRestart(0x24, enabled) { it.copy(multipoint = enabled) }
@@ -225,6 +246,7 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
             0x1D -> if (p.isNotEmpty()) _state.update {
                 it.copy(promptVolume = p.u(0), promptVolumeMax = if (p.size >= 2 && p.u(1) > 0) p.u(1) else it.promptVolumeMax)
             }
+            0x10 -> if (p.isNotEmpty()) _state.update { it.copy(sleepMode = p.u(0) == 0x01) }
             0x24 -> if (p.isNotEmpty()) _state.update { it.copy(multipoint = p.u(0) == 0x01) }
             0x23 -> if (p.isNotEmpty()) _state.update { it.copy(ldac = p.u(0) == 0x01) }
             0x2F -> if (p.size >= 2) _state.update { it.copy(battery = Battery.parse(p)) }

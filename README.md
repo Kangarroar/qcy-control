@@ -56,14 +56,14 @@ Debug builds can render sample state without earbuds:
 | `0x09` | Game mode | `01` on / `02` off |
 | `0x1D` | Prompt volume | read and write `value max` (max 15); a 1-byte write is ignored |
 | `0x14` | Auto power-off | `FFFF` = never |
-| `0x10` | Sleep mode (OpenQCY name) | write `01` on / `02` off, off reads `00`. Effect not confirmed, not in the apps |
+| `0x10` | Sleep mode | write `01` on / `02` off, off reads `00`. Turns touch controls off (user-confirmed) |
 | `0x2A` | Wind detection | no response (unsupported) |
 | `0x23` / `0x24` | LDAC / multipoint | write `01` on / `02` off, off reads `00`. No ack: the buds restart (~10 s) to apply |
 | `000B` char | EQ preset? | stores any 1–11 bytes verbatim, no ack, `0x22` unchanged. Audible effect untested |
 | `0x22` | EQ curve | `preset(1) master(i16) bands×20`, band = freq u16, gain i16/100, Q u16/100, type (`04` shelf?, `FF` unused). Full 143-byte write is stored exactly. **A short write clears the band type bytes** |
-| `0x2B` / `000D` | Touch controls | key→action pairs. Keys (OpenQCY): `03`/`04` L/R double, `09`/`0A` L/R long. Pro has keys `01`–`08` only. Actions: `00` none, `01` play/pause, `02` prev, `03` next, `04` assistant, `05`/`06` vol±, `07` game, `08` noise; Pro uses unknown `0B` on key `01` |
+| `000D` / `0x2B` | Touch controls | key/action pairs, read via both, **written via `000D` only** (`0x2B` writes are ignored). Stored at once, but loaded when the buds boot: put them in the case once. Keys: `01`/`02` L/R single, `03`/`04` L/R double, `05`/`06` L/R triple (`07`/`08` unknown, all checked by tapping). Actions: `00` none, `01` play/pause, `02` prev, `03` next, `04` assistant, `05`/`06` vol±, `07` game, `0B` cycle noise mode (adaptive ANC, off, transparency). Long press is not in this map: on the Pro, left = game mode, right = noise mode. Write the full map back with only one byte changed |
 | `0x18` / `0x19` | Name / model | ASCII "QCY MeloBuds Pro" / "WQ00" |
-| `0x16`, `0x1F`, `0x04`, `0x08`, `0x28` | unknown | `0x16 = 32`, `0x1F = 05 00`, `0x04 = 02`, `0x08 = 50 50 0F`; `0x28 = 01` appears during noise-mode switches |
+| `0x16`, `0x1F`, `0x04`, `0x08`, `0x28` | unknown | `0x16 = 32`, `0x1F = 05 00`, `0x04 = 02`, `0x08 = 50 50 0F`; `0x28 = 01` arrives ~2 s after every noise-mode switch (touch or app). Game mode changed by touch notifies `09` |
 
 The cached `1002` value is the buds' startup state dump and lists what they report: `2C 08 09 17 10 16 04 23 24 1F 1D 19`.
 

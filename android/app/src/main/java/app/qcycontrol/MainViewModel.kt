@@ -12,6 +12,7 @@ import app.qcycontrol.ble.QcyScanner
 import app.qcycontrol.ble.QcyState
 import app.qcycontrol.protocol.NoiseControl
 import app.qcycontrol.protocol.QcyUuids
+import app.qcycontrol.protocol.Touch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,6 +88,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 gameMode = false,
                 wear = app.qcycontrol.protocol.WearDetection(true, byteArrayOf(1, 1, 0, 0)),
                 promptVolume = 6,
+                sleepMode = false,
+                touchMap = byteArrayOf(1, 0x0B, 2, 0, 3, 1, 4, 1, 5, 0, 6, 3, 7, 0, 8, 0, 0, 0, 0, 0),
                 multipoint = false,
                 ldac = false,
             ),
@@ -124,6 +127,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setGameMode(enabled: Boolean) = command({ it.copy(gameMode = enabled) }) { it.setGameMode(enabled) }
     fun setWearDetection(enabled: Boolean) =
         command({ it.copy(wear = it.wear?.copy(enabled = enabled)) }) { it.setWearDetection(enabled) }
+    fun setSleepMode(enabled: Boolean) = command({ it.copy(sleepMode = enabled) }) { it.setSleepMode(enabled) }
+
+    fun setTouchAction(key: Int, action: Int) = command({ s ->
+        s.copy(touchMap = s.touchMap?.let { Touch.withAction(it, key, action) } ?: s.touchMap)
+    }) {
+        it.setTouchAction(key, action)
+        _ui.update { s -> s.copy(message = "Saved · put the buds in the case once to apply") }
+    }
+
     fun setMultipoint(enabled: Boolean) = restartingCommand({ it.copy(multipoint = enabled) }) { it.setMultipoint(enabled) }
     fun setLdac(enabled: Boolean) = restartingCommand({ it.copy(ldac = enabled) }) { it.setLdac(enabled) }
 

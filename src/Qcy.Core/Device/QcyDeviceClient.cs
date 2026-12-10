@@ -242,6 +242,41 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         await WriteAndConfirmAsync(0x22, QcyCommands.BuildCustomEqualizer(gains), cancellationToken);
     }
 
+    /// <summary>
+    /// The touch map (000D) is key/action byte pairs. A write is stored at once, but the earbuds only load
+    /// it when they boot, i.e. after going back in the case (verified on MeloBuds Pro fw 2.0.6). The layout
+    /// is kept as read, filler <c>00 00</c> pairs included; only the action byte for <paramref name="key"/> changes.
+    /// </summary>
+    public async Task SetKeyActionAsync(byte key, byte action, CancellationToken cancellationToken = default)
+    {
+        var current = await _connection.ReadAsync(QcyUuids.KeyFunctions, cancellationToken);
+        var updated = current.ToArray();
+        var index = -1;
+        for (var offset = 0; offset + 1 < updated.Length; offset += 2)
+        {
+            if (updated[offset] == key)
+            {
+                index = offset + 1;
+                break;
+            }
+        }
+
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"The earbuds have no touch key 0x{key:X2}.");
+        }
+
+        updated[index] = action;
+        Trace($"000D write {Convert.ToHexString(updated)}");
+        await _connection.WriteAsync(QcyUuids.KeyFunctions, updated, cancellationToken);
+        var stored = await _connection.ReadAsync(QcyUuids.KeyFunctions, cancellationToken);
+        UpdateState(state => state with { KeyFunctions = QcyCommands.ParseKeyFunctions(stored) });
+        if (!stored.AsSpan().SequenceEqual(updated))
+        {
+            throw new InvalidOperationException("The earbuds did not store the touch change.");
+        }
+    }
+
     public async Task SetKeyFunctionsAsync(
         IReadOnlyDictionary<byte, byte> mappings,
         CancellationToken cancellationToken = default)
