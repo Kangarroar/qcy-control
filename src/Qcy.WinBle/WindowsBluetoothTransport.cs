@@ -39,6 +39,17 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// Whether paired QCY earbuds have their classic (audio) link up with this PC. The BLE control link
+    /// works regardless, so this is what "connected to this device" means for the user.
+    /// </summary>
+    public async Task<bool> IsQcyAudioConnectedAsync(CancellationToken cancellationToken = default)
+    {
+        var selector = BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected);
+        var devices = await DeviceInformation.FindAllAsync(selector).AsTask(cancellationToken);
+        return devices.Any(device => device.Name.Contains("QCY", StringComparison.OrdinalIgnoreCase));
+    }
+
     public async Task<IReadOnlyList<BluetoothDeviceInfo>> FindPairedQcyDevicesAsync(
         CancellationToken cancellationToken = default)
     {

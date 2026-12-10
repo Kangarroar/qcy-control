@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import app.qcycontrol.ble.QcyBleClient
 import app.qcycontrol.ble.QcyScanner
 import app.qcycontrol.ble.QcyState
+import app.qcycontrol.ble.qcyAudioConnected
+import androidx.core.content.edit
 import app.qcycontrol.protocol.NoiseControl
 import app.qcycontrol.protocol.QcyUuids
 import app.qcycontrol.protocol.Touch
@@ -31,6 +33,8 @@ data class UiState(
     val device: QcyState = QcyState(),
     val busy: Boolean = false,
     val message: String = "",
+    /** Off (default): controls only while the buds play audio through this phone. */
+    val controlAnywhere: Boolean = false,
 ) {
     val connected get() = device.connected
     val canControl get() = connected
@@ -43,12 +47,15 @@ data class UiState(
 @SuppressLint("MissingPermission") // start() is only called once permissions are granted.
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _ui = MutableStateFlow(UiState())
+    private val _ui = MutableStateFlow(
+        UiState(controlAnywhere = app.getSharedPreferences("qcy", Context.MODE_PRIVATE).getBoolean(KEY_ANYWHERE, false)),
+    )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private var loop: Job? = null
     private var client: QcyBleClient? = null
+    private val prefs = app.getSharedPreferences("qcy", Context.MODE_PRIVATE)
 
     // Commands run one at a time; taps made meanwhile queue up behind them. While any are pending the
     // screen shows the optimistic state instead of mirroring the client (main thread only).
@@ -70,6 +77,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() = stop()
+
+    fun setControlAnywhere(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_ANYWHERE, enabled) }
+        _ui.update { it.copy(controlAnywhere = enabled) }
+        // Restart the loop so the new rule applies now (connect, or drop the link).
+        if (loop != null) {
+            stop()
+            start()
+        }
+    }
 
     fun messageShown() = _ui.update { it.copy(message = "") }
 
@@ -183,6 +200,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 continue
             }
 
+            if (!audioAllowed()) {
+                status("Not connected to this phone")
+                _ui.update { it.copy(device = QcyState()) }
+                delay(5_000)
+                continue
+            }
+
             status("Searching…")
             val c = runCatching { connectAny() }.getOrNull()
             if (c == null) {
@@ -195,10 +219,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             status("Connected")
             val mirror = viewModelScope.launch { c.state.collect { s -> if (pending == 0) _ui.update { it.copy(device = s) } } }
 
-            // Poll battery once a minute while visible; wake early if the link drops.
+            // Poll battery once a minute while visible; wake early if the link drops, and drop it
+            // ourselves if the buds' audio moves to another device (unless control-anywhere is on).
+            var sinceBattery = 0L
             while (!c.disconnected.isCompleted) {
-                val dropped = withTimeoutOrNull(60_000) { c.disconnected.await(); true } ?: false
-                if (!dropped) runCatching { c.refreshBattery() }
+                val dropped = withTimeoutOrNull(AUDIO_CHECK_MS) { c.disconnected.await(); true } ?: false
+                if (dropped) break
+                if (!audioAllowed()) {
+                    c.close()
+                    break
+                }
+                sinceBattery += AUDIO_CHECK_MS
+                if (sinceBattery >= 60_000) {
+                    sinceBattery = 0
+                    runCatching { c.refreshBattery() }
+                }
             }
 
             mirror.cancel()
@@ -240,5 +275,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return if (ok) c else null
     }
 
+    private suspend fun audioAllowed() = _ui.value.controlAnywhere || adapter.qcyAudioConnected(getApplication())
+
     private fun status(text: String) = _ui.update { it.copy(status = text) }
+
+    private companion object {
+        const val KEY_ANYWHERE = "control_anywhere"
+        const val AUDIO_CHECK_MS = 5_000L
+    }
 }

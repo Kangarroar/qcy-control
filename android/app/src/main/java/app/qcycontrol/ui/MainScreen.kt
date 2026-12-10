@@ -80,6 +80,7 @@ class Actions(
     val multipoint: (Boolean) -> Unit,
     val ldac: (Boolean) -> Unit,
     val messageShown: () -> Unit,
+    val controlAnywhere: (Boolean) -> Unit,
 )
 
 /** Material 3 layout: large collapsing app bar, pull to refresh, cards of list items, snackbars for errors. */
@@ -122,17 +123,30 @@ fun MainScreen(ui: UiState, actions: Actions) {
                     .padding(horizontal = 16.dp),
             ) {
                 Status(ui)
-                BatteryCard(ui)
-                Section("Noise control")
-                NoiseCard(ui, actions)
-                Section("Behaviour")
-                BehaviourCard(ui, actions)
-                Section("Touch controls")
-                TouchCard(ui, actions)
-                Section("Connection")
-                ConnectionCard(ui, actions)
-                Section("Sounds")
-                SoundsCard(ui, actions)
+                // Unless control-anywhere is on, nothing is shown until the buds play through this phone.
+                if (ui.connected || ui.controlAnywhere) {
+                    BatteryCard(ui)
+                    Section("Noise control")
+                    NoiseCard(ui, actions)
+                    Section("Behaviour")
+                    BehaviourCard(ui, actions)
+                    Section("Touch controls")
+                    TouchCard(ui, actions)
+                    Section("Connection")
+                    ConnectionCard(ui, actions)
+                    Section("Sounds")
+                    SoundsCard(ui, actions)
+                }
+                Section("App")
+                SectionCard(PaddingValues(vertical = 4.dp)) {
+                    SwitchItem(
+                        "Control from any device",
+                        ui.controlAnywhere,
+                        enabled = true,
+                        onChange = actions.controlAnywhere,
+                        supporting = "Even while the buds play on another device",
+                    )
+                }
                 ui.device.firmware?.let {
                     Text(
                         "Firmware $it",

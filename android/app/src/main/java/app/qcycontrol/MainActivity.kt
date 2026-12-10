@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
             multipoint = viewModel::setMultipoint,
             ldac = viewModel::setLdac,
             messageShown = viewModel::messageShown,
+            controlAnywhere = viewModel::setControlAnywhere,
         )
         setContent {
             QcyTheme {
