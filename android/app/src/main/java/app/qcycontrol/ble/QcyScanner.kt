@@ -51,11 +51,13 @@ class QcyScanner(private val adapter: BluetoothAdapter) {
     }
 
     /** Devices to try for a candidate: the announced control address first, then the advertiser itself. */
+    // On Android the advertiser answers GATT directly (the control address times out, seen on a
+    // Galaxy S24 FE), so it goes first; the control address stays as a fallback.
     fun devicesFor(candidate: QcyCandidate): List<BluetoothDevice> = buildList {
+        add(candidate.device)
         candidate.advertisement.controlAddress
             ?.takeIf(BluetoothAdapter::checkBluetoothAddress)
             ?.let { add(adapter.leDevice(it)) }
-        add(candidate.device)
     }.distinctBy { it.address }
 }
 

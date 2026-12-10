@@ -35,6 +35,10 @@ Or open `android/` in Android Studio. Android 12+ (minSdk 31); asks only for "Ne
 Battery: Bluetooth is used only while the app is on screen. It connects in `onStart` and disconnects in `onStop`;
 there is no background service, scan or wakeup. While open it polls battery once a minute.
 
+Connecting: Android reaches GATT through the advertising address (the control address times out), and that
+address has differed between sessions, so the app scans each time (it stops as soon as the buds answer)
+instead of saving one. Tested on a Galaxy S24 FE (Android 17).
+
 Debug builds can render sample state without earbuds:
 `adb shell am start -n app.qcycontrol/.MainActivity --ez demo true`
 

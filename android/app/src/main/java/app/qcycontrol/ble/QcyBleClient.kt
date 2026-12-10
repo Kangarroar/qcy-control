@@ -52,7 +52,8 @@ class QcyException(message: String) : Exception(message)
  * Command replies arrive as notifications on 1002 and are matched by opcode.
  */
 @SuppressLint("MissingPermission") // Callers only construct this after BLUETOOTH_CONNECT is granted.
-class QcyBleClient(private val context: Context, val device: BluetoothDevice) {
+/** [modelName] comes from the advertisement's vendor id; the advertised name ("…-APP") is a fallback. */
+class QcyBleClient(private val context: Context, val device: BluetoothDevice, private val modelName: String? = null) {
 
     private val _state = MutableStateFlow(QcyState())
     val state: StateFlow<QcyState> = _state.asStateFlow()
@@ -88,7 +89,7 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice) {
             runCatching { enableNotifications(QcyUuids.BATTERY) }
         }
 
-        _state.update { it.copy(connected = true, name = device.name?.takeIf(String::isNotBlank) ?: it.name) }
+        _state.update { it.copy(connected = true, name = modelName ?: device.name?.takeIf(String::isNotBlank) ?: it.name) }
         refresh()
         return true
     }

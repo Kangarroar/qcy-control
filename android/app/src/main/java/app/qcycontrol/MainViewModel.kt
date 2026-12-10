@@ -5,13 +5,13 @@ import android.app.Application
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.qcycontrol.ble.QcyBleClient
 import app.qcycontrol.ble.QcyScanner
 import app.qcycontrol.ble.QcyState
 import app.qcycontrol.protocol.NoiseControl
+import app.qcycontrol.protocol.QcyUuids
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import app.qcycontrol.ble.leDevice
 import kotlin.coroutines.cancellation.CancellationException
 
 data class UiState(
@@ -45,12 +44,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
-    private val prefs = app.getSharedPreferences("qcy", Context.MODE_PRIVATE)
     private var loop: Job? = null
     private var client: QcyBleClient? = null
 
     fun start() {
         if (loop?.isActive == true) return
+        _ui.update { it.copy(message = "") }
         loop = viewModelScope.launch { connectionLoop() }
     }
 
@@ -149,7 +148,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             client = c
-            prefs.edit { putString(KEY_ADDRESS, c.device.address) }
             status("Connected")
             val mirror = viewModelScope.launch { c.state.collect { s -> _ui.update { it.copy(device = s) } } }
 
@@ -167,24 +165,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Last known address first (no scan needed), then a short scan for QCY advertisements. */
+    /**
+     * Short scan for QCY advertisements, then connect. No saved-address shortcut: the advertising
+     * address has differed between sessions, and a stale one costs a connect timeout.
+     */
     private suspend fun connectAny(): QcyBleClient? {
-        prefs.getString(KEY_ADDRESS, null)?.let { saved ->
-            tryConnect(adapter.leDevice(saved))?.let { return it }
-        }
-
         status("Scanning…")
         val scanner = QcyScanner(adapter)
         for (candidate in scanner.scan()) {
+            val vendor = candidate.advertisement.vendorId
+            val model = QcyUuids.modelName(vendor).takeIf { QcyUuids.isKnownModel(vendor) }
             for (device in scanner.devicesFor(candidate)) {
-                tryConnect(device)?.let { return it }
+                tryConnect(device, model)?.let { return it }
             }
         }
         return null
     }
 
-    private suspend fun tryConnect(device: BluetoothDevice): QcyBleClient? {
-        val c = QcyBleClient(getApplication(), device)
+    private suspend fun tryConnect(device: BluetoothDevice, model: String?): QcyBleClient? {
+        val c = QcyBleClient(getApplication(), device, model)
         val ok = try {
             c.connect()
         } catch (e: CancellationException) {
@@ -198,8 +197,4 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun status(text: String) = _ui.update { it.copy(status = text) }
-
-    private companion object {
-        const val KEY_ADDRESS = "control_address"
-    }
 }
