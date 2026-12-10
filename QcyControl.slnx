@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Qcy.App/Qcy.App.csproj" />
+    <Project Path="src/Qcy.Core/Qcy.Core.csproj" />
+    <Project Path="src/Qcy.WinBle/Qcy.WinBle.csproj" />
+  </Folder>
+</Solution>

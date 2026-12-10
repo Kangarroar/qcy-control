@@ -1,0 +1,173 @@
+<Window x:Class="Qcy.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Qcy.App"
+        Title="QCY Control"
+        Width="380"
+        SizeToContent="Height"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}"
+        Foreground="{StaticResource Fg}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14"
+        UseLayoutRounding="True">
+    <StackPanel Margin="18,12,18,16">
+
+        <!-- Header -->
+        <Grid Margin="4,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding DeviceName}" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="22" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,1,7,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource Muted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Sub}" />
+                </StackPanel>
+            </StackPanel>
+            <Button Grid.Column="1" Content="Refresh" Style="{StaticResource Ghost}" VerticalAlignment="Center"
+                    Command="{Binding RefreshCommand}" IsEnabled="{Binding CanControl}" />
+        </Grid>
+
+        <!-- Battery -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Battery" Style="{StaticResource Caption}" />
+                <UniformGrid Columns="3">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Left" Style="{StaticResource Sub}" />
+                        <TextBlock Text="{Binding LeftText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                        <ProgressBar Style="{StaticResource Level}" Value="{Binding LeftLevel, Mode=OneWay}" Tag="{Binding LeftLow}" Margin="0,6,0,4" />
+                        <TextBlock Text="{Binding LeftNote}" Style="{StaticResource Sub}" FontSize="11" />
+                    </StackPanel>
+                    <StackPanel Margin="6,0">
+                        <TextBlock Text="Right" Style="{StaticResource Sub}" />
+                        <TextBlock Text="{Binding RightText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                        <ProgressBar Style="{StaticResource Level}" Value="{Binding RightLevel, Mode=OneWay}" Tag="{Binding RightLow}" Margin="0,6,0,4" />
+                        <TextBlock Text="{Binding RightNote}" Style="{StaticResource Sub}" FontSize="11" />
+                    </StackPanel>
+                    <StackPanel Margin="12,0,0,0">
+                        <TextBlock Text="Case" Style="{StaticResource Sub}" />
+                        <TextBlock Text="{Binding CaseText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                        <ProgressBar Style="{StaticResource Level}" Value="{Binding CaseLevel, Mode=OneWay}" Tag="{Binding CaseLow}" Margin="0,6,0,4" />
+                        <TextBlock Text="{Binding CaseNote}" Style="{StaticResource Sub}" FontSize="11" />
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+
+        <!-- Noise control -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Noise control" Style="{StaticResource Caption}" />
+                <Border Background="{StaticResource Inset}" CornerRadius="15" Padding="4">
+                    <UniformGrid Columns="3" IsEnabled="{Binding CanControl}">
+                        <ToggleButton Content="Off" Style="{StaticResource Segment}"
+                                      IsChecked="{Binding IsNoiseOff, Mode=OneWay}"
+                                      Command="{Binding SetNoiseCommand}" CommandParameter="Normal" />
+                        <ToggleButton Content="ANC" Style="{StaticResource Segment}"
+                                      IsChecked="{Binding IsAnc, Mode=OneWay}"
+                                      Command="{Binding SetNoiseCommand}" CommandParameter="NoiseCancellation" />
+                        <ToggleButton Content="Transparency" Style="{StaticResource Segment}"
+                                      IsChecked="{Binding IsTransparency, Mode=OneWay}"
+                                      Command="{Binding SetNoiseCommand}" CommandParameter="Transparency" />
+                    </UniformGrid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Settings -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Game mode" />
+                        <TextBlock Text="Lower audio latency" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
+                                  IsChecked="{Binding GameMode, Mode=OneWay}"
+                                  Command="{Binding ToggleGameModeCommand}">
+                        <ToggleButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static local:AllTrue.Instance}">
+                                <Binding Path="CanControl" />
+                                <Binding Path="HasGameMode" />
+                            </MultiBinding>
+                        </ToggleButton.IsEnabled>
+                    </ToggleButton>
+                </Grid>
+
+                <Border Style="{StaticResource Divider}" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Wear detection" />
+                        <TextBlock Text="Pause when a bud comes out" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
+                                  IsChecked="{Binding WearDetection, Mode=OneWay}"
+                                  Command="{Binding ToggleWearCommand}">
+                        <ToggleButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static local:AllTrue.Instance}">
+                                <Binding Path="CanControl" />
+                                <Binding Path="HasWearDetection" />
+                            </MultiBinding>
+                        </ToggleButton.IsEnabled>
+                    </ToggleButton>
+                </Grid>
+
+                <Border Style="{StaticResource Divider}" />
+
+                <TextBlock Text="Prompt volume" />
+                <TextBlock Text="Voice prompts and tones" Style="{StaticResource Sub}" Margin="0,2,0,8" />
+                <Slider Style="{StaticResource Soft}" Minimum="0"
+                        Maximum="{Binding PromptVolumeMax, Mode=OneWay}"
+                        Value="{Binding PromptVolume, Mode=OneWay}"
+                        PreviewMouseLeftButtonUp="PromptVolume_Commit" KeyUp="PromptVolume_Commit">
+                    <Slider.IsEnabled>
+                        <MultiBinding Converter="{x:Static local:AllTrue.Instance}">
+                            <Binding Path="CanControl" />
+                            <Binding Path="HasPromptVolume" />
+                        </MultiBinding>
+                    </Slider.IsEnabled>
+                </Slider>
+            </StackPanel>
+        </Border>
+
+        <!-- Footer -->
+        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Warn}" FontSize="12"
+                   TextWrapping="Wrap" Margin="4,0,4,6">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Message}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding Firmware}" Style="{StaticResource Sub}" FontSize="11" Margin="4,0" />
+    </StackPanel>
+</Window>
