@@ -4,7 +4,7 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- Palette: flat, dark, one soft accent. -->
+        <!-- Palette: flat, dark, one QCY-orange accent (low battery in coral, so it doesn't read as orange). -->
         <SolidColorBrush x:Key="Bg" Color="#111214" />
         <SolidColorBrush x:Key="CardBrush" Color="#1A1B1F" />
         <SolidColorBrush x:Key="CardStroke" Color="#24252A" />
@@ -13,9 +13,9 @@
         <SolidColorBrush x:Key="Track" Color="#2B2C32" />
         <SolidColorBrush x:Key="Fg" Color="#ECECEF" />
         <SolidColorBrush x:Key="Muted" Color="#8A8C93" />
-        <SolidColorBrush x:Key="Accent" Color="#86D4BD" />
-        <SolidColorBrush x:Key="OnAccent" Color="#0E1513" />
-        <SolidColorBrush x:Key="Warn" Color="#E8A66B" />
+        <SolidColorBrush x:Key="Accent" Color="#FFAE00" />
+        <SolidColorBrush x:Key="OnAccent" Color="#1A1200" />
+        <SolidColorBrush x:Key="Warn" Color="#F07167" />
         <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
         <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 

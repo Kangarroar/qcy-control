@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// Same palette as the Windows app: flat, dark, one soft mint accent.
+// Same palette as the Windows app: flat, dark, QCY orange accent, coral for low battery.
 object Palette {
     val Bg = Color(0xFF111214)
     val Card = Color(0xFF1A1B1F)
@@ -16,9 +16,9 @@ object Palette {
     val Track = Color(0xFF2B2C32)
     val Fg = Color(0xFFECECEF)
     val Muted = Color(0xFF8A8C93)
-    val Accent = Color(0xFF86D4BD)
-    val OnAccent = Color(0xFF0E1513)
-    val Warn = Color(0xFFE8A66B)
+    val Accent = Color(0xFFFFAE00)
+    val OnAccent = Color(0xFF1A1200)
+    val Warn = Color(0xFFF07167)
 }
 
 private val colors = darkColorScheme(
