@@ -54,3 +54,14 @@ Protocol notes for the MeloBuds Pro are in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 Built on the protocol research and core code of [OpenQCY-Desktop](https://github.com/GiorgioRafael/OpenQCY-Desktop)
 by GiorgioRafael (MIT, see `THIRD-PARTY-LICENSE-OpenQCY.txt`). `Qcy.Core` started from that code; the apps, MeloBuds Pro
 support and the extra settings were written here.
+
+> [!IMPORTANT]
+> **Independent, unofficial app.** QCY Control is not affiliated with, sponsored, endorsed or supported by QCY or
+> Dongguan Hele Electronics Co., Ltd. "QCY" and "MeloBuds" are trademarks of their owners and are used here only to
+> say which earbuds the app works with. No QCY code, images, logos or firmware are part of this project.
+
+> [!WARNING]
+> **No warranty.** This software is provided as is. Use it at your own risk.
+> The commands were worked out by testing on the author's own earbuds, and the app reads settings back to confirm
+> changes where the earbuds allow it. Other models and firmware versions may behave differently.
+> Firmware updates are out of scope.
