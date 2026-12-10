@@ -129,7 +129,7 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
 
     suspend fun setNoiseControl(target: NoiseControl) {
         val expected = target.toBytes()
-        var reply = sendAndAwait(0x17, QcyPacket.pack(0x17, expected))
+        var reply = send(0x17, QcyPacket.pack(0x17, expected))
         if (reply == null || !reply.startsWith(expected)) {
             delay(400) // mode switches take a moment; an early ack can still show the old state
             reply = query(0x17)
@@ -140,13 +140,13 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
     }
 
     suspend fun setGameMode(enabled: Boolean) {
-        sendAndAwait(0x09, QcyPacket.pack(0x09, if (enabled) 0x01 else 0x02))
+        send(0x09, QcyPacket.pack(0x09, if (enabled) 0x01 else 0x02))
         confirm(0x09) { it.gameMode == enabled }
     }
 
     suspend fun setWearDetection(enabled: Boolean) {
         val current = _state.value.wear ?: throw QcyException("Wear detection not reported by the earbuds")
-        sendAndAwait(0x2C, QcyPacket.pack(0x2C, current.withEnabled(enabled)))
+        send(0x2C, QcyPacket.pack(0x2C, current.withEnabled(enabled)))
         confirm(0x2C) { it.wear?.enabled == enabled }
     }
 
@@ -154,7 +154,7 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
     suspend fun setPromptVolume(value: Int) {
         val max = _state.value.promptVolumeMax
         val target = value.coerceIn(0, max)
-        sendAndAwait(0x1D, QcyPacket.pack(0x1D, target, max))
+        send(0x1D, QcyPacket.pack(0x1D, target, max))
         confirm(0x1D) { it.promptVolume == target }
     }
 
@@ -166,15 +166,22 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
 
     // ── Command channel ─────────────────────────────────────────────────────
 
-    private suspend fun query(opcode: Int) = sendAndAwait(opcode, QcyPacket.request(opcode))
+    /** Replies to queries arrive in 50–200 ms; an opcode the model lacks never answers, so don't wait long. */
+    private suspend fun query(opcode: Int) = sendAndAwait(opcode, QcyPacket.request(opcode), QUERY_TIMEOUT_MS)
 
-    private suspend fun sendAndAwait(opcode: Int, packet: ByteArray): ByteArray? = commandLock.withLock {
+    /**
+     * Writes usually echo within ~500 ms (an ANC switch took 480 ms on the MeloBuds Pro). Some models
+     * (Crossky C30) never echo, so after a short wait the caller confirms with a query instead.
+     */
+    private suspend fun send(opcode: Int, packet: ByteArray) = sendAndAwait(opcode, packet, ACK_TIMEOUT_MS)
+
+    private suspend fun sendAndAwait(opcode: Int, packet: ByteArray, timeoutMs: Long): ByteArray? = commandLock.withLock {
         val reply = CompletableDeferred<ByteArray>()
         pendingReplies[opcode] = reply
         try {
             trace("tx ${packet.hex()}")
             write(QcyUuids.COMMAND, packet)
-            withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
+            withTimeoutOrNull(timeoutMs) { reply.await() }
         } finally {
             pendingReplies.remove(opcode)
         }
@@ -322,7 +329,8 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
     companion object {
         private const val CONNECT_TIMEOUT_MS = 12_000L
         private const val OP_TIMEOUT_MS = 5_000L
-        private const val REPLY_TIMEOUT_MS = 2_500L
+        private const val QUERY_TIMEOUT_MS = 1_200L
+        private const val ACK_TIMEOUT_MS = 700L
 
         private fun BluetoothGattCharacteristic.canNotify() =
             properties and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0

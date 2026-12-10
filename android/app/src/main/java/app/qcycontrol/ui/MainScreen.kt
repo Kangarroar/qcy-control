@@ -114,7 +114,7 @@ private fun Header(ui: UiState, actions: Actions) {
                 Text(ui.status, color = Palette.Muted, fontSize = 13.sp)
             }
         }
-        TextButton(onClick = actions.refresh, enabled = ui.canControl) { Text("Refresh") }
+        TextButton(onClick = actions.refresh, enabled = ui.canControl && !ui.busy) { Text("Refresh") }
     }
 }
 

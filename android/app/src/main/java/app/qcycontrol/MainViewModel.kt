@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -30,7 +32,7 @@ data class UiState(
     val message: String = "",
 ) {
     val connected get() = device.connected
-    val canControl get() = connected && !busy
+    val canControl get() = connected
 }
 
 /**
@@ -46,6 +48,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private var loop: Job? = null
     private var client: QcyBleClient? = null
+
+    // Commands run one at a time; taps made meanwhile queue up behind them. While any are pending the
+    // screen shows the optimistic state instead of mirroring the client (main thread only).
+    private val commands = Mutex()
+    private var pending = 0
 
     fun start() {
         if (loop?.isActive == true) return
@@ -86,45 +93,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── Commands ─────────────────────────────────────────────────────────
 
-    fun setNoiseMode(mode: Int) = command {
+    fun setNoiseMode(mode: Int) = setNoise(
         when (mode) {
-            NoiseControl.MODE_OFF -> it.setNoiseControl(NoiseControl.OFF)
-            NoiseControl.MODE_ANC -> it.setNoiseControl(NoiseControl.ADAPTIVE)
-            else -> it.setNoiseControl(NoiseControl.TRANSPARENCY)
-        }
-    }
+            NoiseControl.MODE_OFF -> NoiseControl.OFF
+            NoiseControl.MODE_ANC -> NoiseControl.ADAPTIVE
+            else -> NoiseControl.TRANSPARENCY
+        },
+    )
 
-    fun setScene(scene: Int) = command { c ->
-        val current = c.state.value.noise
+    // Targets are computed from what the screen shows, so quick taps (scene, then level) compose.
+    fun setScene(scene: Int) {
+        val current = _ui.value.device.noise
         val level = when {
             scene !in 1..3 -> 0
             current != null && current.isAnc && current.scene in 1..3 -> current.level
             else -> NoiseControl.DEFAULT_LEVEL
         }
-        c.setNoiseControl(NoiseControl(NoiseControl.MODE_ANC, scene, level))
+        setNoise(NoiseControl(NoiseControl.MODE_ANC, scene, level))
     }
 
-    fun setLevel(level: Int) = command { c ->
-        val current = c.state.value.noise ?: return@command
-        c.setNoiseControl(current.copy(level = level))
+    fun setLevel(level: Int) {
+        val current = _ui.value.device.noise ?: return
+        setNoise(current.copy(level = level))
     }
 
-    fun setGameMode(enabled: Boolean) = command { it.setGameMode(enabled) }
-    fun setWearDetection(enabled: Boolean) = command { it.setWearDetection(enabled) }
-    fun setPromptVolume(value: Int) = command { it.setPromptVolume(value) }
-    fun refresh() = command { it.refresh() }
+    private fun setNoise(target: NoiseControl) = command({ it.copy(noise = target) }) { it.setNoiseControl(target) }
 
-    private fun command(action: suspend (QcyBleClient) -> Unit) {
+    fun setGameMode(enabled: Boolean) = command({ it.copy(gameMode = enabled) }) { it.setGameMode(enabled) }
+    fun setWearDetection(enabled: Boolean) =
+        command({ it.copy(wear = it.wear?.copy(enabled = enabled)) }) { it.setWearDetection(enabled) }
+    fun setPromptVolume(value: Int) = command({ it.copy(promptVolume = value) }) { it.setPromptVolume(value) }
+    fun refresh() = command(null) { it.refresh() }
+
+    /**
+     * Shows [preview] at once, then runs [action]. When the last pending command finishes, the screen
+     * goes back to what the earbuds reported, which also undoes a preview they refused.
+     */
+    private fun command(preview: ((QcyState) -> QcyState)?, action: suspend (QcyBleClient) -> Unit) {
         val c = client ?: return
-        if (_ui.value.busy) return
-        _ui.update { it.copy(busy = true, message = "") }
+        pending++
+        _ui.update { it.copy(busy = true, message = "", device = preview?.invoke(it.device) ?: it.device) }
         viewModelScope.launch {
             try {
-                action(c)
+                commands.withLock { action(c) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _ui.update { it.copy(message = e.message ?: "Command failed") }
             } finally {
-                _ui.update { it.copy(busy = false) }
+                pending--
+                if (pending == 0) {
+                    _ui.update { it.copy(busy = false, device = if (client === c) c.state.value else it.device) }
+                }
             }
         }
     }
@@ -149,7 +169,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
             client = c
             status("Connected")
-            val mirror = viewModelScope.launch { c.state.collect { s -> _ui.update { it.copy(device = s) } } }
+            val mirror = viewModelScope.launch { c.state.collect { s -> if (pending == 0) _ui.update { it.copy(device = s) } } }
 
             // Poll battery once a minute while visible; wake early if the link drops.
             while (!c.disconnected.isCompleted) {
