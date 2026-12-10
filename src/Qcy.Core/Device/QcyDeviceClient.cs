@@ -162,11 +162,21 @@ public sealed class QcyDeviceClient : IAsyncDisposable
     public Task SetWindDetectionAsync(bool enabled, CancellationToken cancellationToken = default) =>
         WriteAndConfirmAsync(0x2A, QcyCommands.SetWindDetection(enabled), cancellationToken);
 
-    public Task SetPromptVolumeAsync(double percentage, CancellationToken cancellationToken = default)
+    public async Task SetPromptVolumeAsync(double percentage, CancellationToken cancellationToken = default)
     {
         var maximum = State.PromptVolumeMaximum;
         var value = (byte)Math.Clamp((int)Math.Round(percentage / 100 * maximum), 0, maximum);
-        return WriteAndConfirmAsync(0x1D, QcyCommands.SetPromptVolume(value), cancellationToken);
+        await WriteAndConfirmAsync(0x1D, QcyCommands.SetPromptVolume(value, maximum), cancellationToken);
+        if (State.PromptVolume != value)
+        {
+            await QueryAsync(0x1D, cancellationToken);
+        }
+
+        if (State.PromptVolume != value)
+        {
+            throw new InvalidOperationException(
+                $"The earbuds kept prompt volume at {State.PromptVolume}/{maximum} instead of {value}.");
+        }
     }
 
     public Task SetAutoPowerOffAsync(ushort minutes, CancellationToken cancellationToken = default) =>

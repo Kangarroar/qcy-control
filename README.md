@@ -31,7 +31,7 @@ dotnet build QcyControl.slnx -c Release
 | `0x17` | Noise control | Adaptive ANC write `01 05 00` confirmed. Off reads `02 00 00`, transparency reads `03 01 04` |
 | `0x2C` | Wear detection | 4-byte form `state music anc tone` |
 | `0x09` | Game mode | `01` on / `02` off |
-| `0x1D` | Prompt volume | `value max` (max 15) |
+| `0x1D` | Prompt volume | read and write `value max` (max 15); a 1-byte write is ignored |
 | `0x14` | Auto power-off | `FFFF` = never |
 | `0x2A` | Wind detection | no response (unsupported) |
 | `0x23`/`0x24` | LDAC / multipoint | reply `00`: probably unsupported |

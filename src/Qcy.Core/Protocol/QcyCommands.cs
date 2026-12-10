@@ -179,8 +179,10 @@ public static class QcyCommands
     public static byte[] SetMultipoint(bool enabled) => Toggle(0x24, enabled);
     public static byte[] SetWindDetection(bool enabled) => Toggle(0x2A, enabled);
 
-    public static byte[] SetPromptVolume(byte value) =>
-        QcyPacket.Pack(0x1D, [value]);
+    // The device reports `value max` and ignores a 1-byte write (MeloBuds Pro, fw 2.0.6),
+    // so mirror the reported shape.
+    public static byte[] SetPromptVolume(byte value, byte maximum) =>
+        QcyPacket.Pack(0x1D, [value, maximum]);
 
     public static byte[] SetAutoPowerOff(ushort minutes)
     {
