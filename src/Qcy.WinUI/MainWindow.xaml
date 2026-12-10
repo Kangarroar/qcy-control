@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Qcy.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="QCY Control">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Title bar (content extends into it) -->
+        <Grid x:Name="TitleBar" Height="40" Padding="16,0,0,0">
+            <TextBlock Text="QCY Control" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <Grid Padding="28,4,28,24" ColumnSpacing="16" RowSpacing="16" MaxWidth="1100">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header: name and status on the left, battery and refresh on the right -->
+                <Grid Grid.ColumnSpan="2" ColumnSpacing="24" Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="NameText" Style="{StaticResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,4,0,0">
+                            <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+                            <TextBlock x:Name="StatusText" Style="{StaticResource LabelStyle}" FontSize="13" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+                        <StackPanel Width="96">
+                            <TextBlock Text="Left" Style="{StaticResource LabelStyle}" />
+                            <TextBlock x:Name="LeftText" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <ProgressBar x:Name="LeftBar" Maximum="100" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Width="96">
+                            <TextBlock Text="Right" Style="{StaticResource LabelStyle}" />
+                            <TextBlock x:Name="RightText" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <ProgressBar x:Name="RightBar" Maximum="100" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Width="96">
+                            <TextBlock Text="Case" Style="{StaticResource LabelStyle}" />
+                            <TextBlock x:Name="CaseText" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <ProgressBar x:Name="CaseBar" Maximum="100" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button x:Name="RefreshButton" Grid.Column="2" Click="Refresh_Click" VerticalAlignment="Center"
+                            ToolTipService.ToolTip="Refresh" Style="{StaticResource SubtleButtonStyle}" Padding="10">
+                        <FontIcon Glyph="&#xE72C;" FontSize="16" />
+                    </Button>
+                </Grid>
+
+                <!-- Left column -->
+                <StackPanel x:Name="LeftColumn" Grid.Row="1" Spacing="16">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="14">
+                            <TextBlock Text="Noise control" Style="{StaticResource SectionStyle}" Margin="0" />
+                            <SelectorBar x:Name="ModeBar" SelectionChanged="ModeBar_SelectionChanged">
+                                <SelectorBarItem Text="Off" Tag="2" />
+                                <SelectorBarItem Text="Noise cancelling" Tag="1" />
+                                <SelectorBarItem Text="Transparency" Tag="3" />
+                            </SelectorBar>
+
+                            <StackPanel x:Name="SceneArea" Spacing="6">
+                                <TextBlock Text="Scene" Style="{StaticResource LabelStyle}" Margin="4,0,0,0" />
+                                <SelectorBar x:Name="SceneBar" SelectionChanged="SceneBar_SelectionChanged" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="LevelArea" Spacing="2" Margin="4,0,4,0">
+                                <Grid>
+                                    <TextBlock Text="Strength" Style="{StaticResource LabelStyle}" />
+                                    <TextBlock x:Name="LevelText" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Slider x:Name="LevelSlider" Minimum="1" StepFrequency="1" TickFrequency="1"
+                                        TickPlacement="Outside" SnapsTo="Ticks" ValueChanged="LevelSlider_ValueChanged" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="2">
+                            <Grid>
+                                <TextBlock Text="Prompt volume" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock x:Name="VolumeText" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Slider x:Name="VolumeSlider" Minimum="0" StepFrequency="1" ValueChanged="VolumeSlider_ValueChanged" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right column -->
+                <StackPanel x:Name="RightColumn" Grid.Row="1" Grid.Column="1" Spacing="16">
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid x:Name="TouchGrid" ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Touch" Style="{StaticResource SectionStyle}" Margin="0" />
+                            <TextBlock Grid.Column="1" Text="Left" Style="{StaticResource LabelStyle}" VerticalAlignment="Bottom" Margin="2,0,0,0" />
+                            <TextBlock Grid.Column="2" Text="Right" Style="{StaticResource LabelStyle}" VerticalAlignment="Bottom" Margin="2,0,0,0" />
+                            <TextBlock Grid.Row="1" Text="Single" Style="{StaticResource LabelStyle}" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Text="Double" Style="{StaticResource LabelStyle}" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Text="Triple" Style="{StaticResource LabelStyle}" FontSize="13" VerticalAlignment="Center" />
+                            <!-- ComboBoxes are added in code, one per touch key. -->
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Padding="20,8">
+                        <StackPanel x:Name="SettingsList" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Footer -->
+                <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="8">
+                    <InfoBar x:Name="MessageBar" Severity="Warning" IsClosable="True" Closed="MessageBar_Closed" />
+                    <Border Style="{StaticResource CardStyle}" Padding="20,10">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Control from any device" />
+                                <TextBlock Text="Even while the buds play on another device" Style="{StaticResource LabelStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="AnywhereSwitch" OnContent="" OffContent="" MinWidth="0"
+                                          HorizontalAlignment="Right" Toggled="AnywhereSwitch_Toggled" />
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="FirmwareText" Style="{StaticResource LabelStyle}" Margin="4,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>
