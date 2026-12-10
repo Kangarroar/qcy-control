@@ -1,6 +1,6 @@
 # QCY Control
 
-Minimal Windows controller for QCY earbuds (tested: **QCY MeloBuds Pro**, firmware 2.0.6), replacing the official app.
+Minimal Windows and Android controller for QCY earbuds (tested: **QCY MeloBuds Pro**, firmware 2.0.6), replacing the official app.
 
 Protocol and Bluetooth code are adapted from [OpenQCY-Desktop](https://github.com/GiorgioRafael/OpenQCY-Desktop) (MIT, see `THIRD-PARTY-LICENSE-OpenQCY.txt`), patched to recognise the MeloBuds Pro (vendor ID `19786`).
 
@@ -8,9 +8,11 @@ Protocol and Bluetooth code are adapted from [OpenQCY-Desktop](https://github.co
 
 | Project | What |
 |---|---|
-| `src/Qcy.Core` | Packet framing, commands, device client. Platform-neutral (`net10.0`), meant to be reused by the Android app. |
+| `src/Qcy.Core` | Packet framing, commands, device client. Platform-neutral (`net10.0`). |
 | `src/Qcy.WinBle` | Windows BLE transport (advertisement scan, GATT service `A001`). |
 | `src/Qcy.App` | WPF UI. |
+| `tools/Qcy.Probe` | Raw protocol probe (Windows). |
+| `android/` | Android app: Kotlin, Jetpack Compose, Material3. Own Kotlin port of the protocol (`protocol/Protocol.kt`). |
 
 ## Build / run
 
@@ -19,7 +21,24 @@ dotnet build QcyControl.slnx -c Release
 .\src\Qcy.App\bin\Release\net10.0-windows10.0.26100.0\QcyControl.exe
 ```
 
-## Local files
+## Android
+
+```powershell
+cd android
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat assembleDebug
+# -> android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Or open `android/` in Android Studio. Android 12+ (minSdk 31); asks only for "Nearby devices" (no location).
+
+Battery: Bluetooth is used only while the app is on screen. It connects in `onStart` and disconnects in `onStop`;
+there is no background service, scan or wakeup. While open it polls battery once a minute.
+
+Debug builds can render sample state without earbuds:
+`adb shell am start -n app.qcycontrol/.MainActivity --ez demo true`
+
+## Local files (Windows)
 
 - `%LOCALAPPDATA%\QcyControl\device.txt`: last control address (fast reconnect)
 - `%LOCALAPPDATA%\QcyControl\trace.log`: raw tx/rx hex of every command, for protocol work
