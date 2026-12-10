@@ -182,10 +182,29 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         WriteAndConfirmAsync(0x10, QcyCommands.SetSleepMode(enabled), cancellationToken);
 
     public Task SetLdacAsync(bool enabled, CancellationToken cancellationToken = default) =>
-        WriteAndConfirmAsync(0x23, QcyCommands.SetLdac(enabled), cancellationToken);
+        WriteExpectingRestartAsync(0x23, QcyCommands.SetLdac(enabled), cancellationToken);
 
     public Task SetMultipointAsync(bool enabled, CancellationToken cancellationToken = default) =>
-        WriteAndConfirmAsync(0x24, QcyCommands.SetMultipoint(enabled), cancellationToken);
+        WriteExpectingRestartAsync(0x24, QcyCommands.SetMultipoint(enabled), cancellationToken);
+
+    /// <summary>
+    /// LDAC (0x23) and multipoint (0x24) restart the earbuds to apply (MeloBuds Pro fw 2.0.6): there is
+    /// no ack and the link drops, so the reconnect reads the new value. Off reads back as 00.
+    /// If the link survives (another model), a query still updates the state.
+    /// </summary>
+    private async Task WriteExpectingRestartAsync(byte opcode, byte[] packet, CancellationToken cancellationToken)
+    {
+        Trace($"0x{opcode:X2}: write, earbuds restart to apply");
+        await _connection.WriteAsync(QcyUuids.Command, packet, cancellationToken);
+        try
+        {
+            await QueryAsync(opcode, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Expected: the earbuds dropped the link to restart.
+        }
+    }
 
     public Task SetWindDetectionAsync(bool enabled, CancellationToken cancellationToken = default) =>
         WriteAndConfirmAsync(0x2A, QcyCommands.SetWindDetection(enabled), cancellationToken);

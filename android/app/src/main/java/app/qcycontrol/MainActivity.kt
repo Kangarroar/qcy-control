@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             gameMode = viewModel::setGameMode,
             wear = viewModel::setWearDetection,
             promptVolume = viewModel::setPromptVolume,
+            multipoint = viewModel::setMultipoint,
+            ldac = viewModel::setLdac,
         )
         setContent {
             QcyTheme {

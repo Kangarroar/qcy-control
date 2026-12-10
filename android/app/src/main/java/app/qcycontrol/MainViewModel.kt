@@ -87,6 +87,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 gameMode = false,
                 wear = app.qcycontrol.protocol.WearDetection(true, byteArrayOf(1, 1, 0, 0)),
                 promptVolume = 6,
+                multipoint = false,
+                ldac = false,
             ),
         )
     }
@@ -122,6 +124,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setGameMode(enabled: Boolean) = command({ it.copy(gameMode = enabled) }) { it.setGameMode(enabled) }
     fun setWearDetection(enabled: Boolean) =
         command({ it.copy(wear = it.wear?.copy(enabled = enabled)) }) { it.setWearDetection(enabled) }
+    fun setMultipoint(enabled: Boolean) = restartingCommand({ it.copy(multipoint = enabled) }) { it.setMultipoint(enabled) }
+    fun setLdac(enabled: Boolean) = restartingCommand({ it.copy(ldac = enabled) }) { it.setLdac(enabled) }
+
+    private fun restartingCommand(preview: (QcyState) -> QcyState, action: suspend (QcyBleClient) -> Unit) =
+        command(preview) {
+            action(it)
+            _ui.update { s -> s.copy(message = "Earbuds restart to apply this · reconnecting") }
+        }
+
     fun setPromptVolume(value: Int) = command({ it.copy(promptVolume = value) }) { it.setPromptVolume(value) }
     fun refresh() = command(null) { it.refresh() }
 

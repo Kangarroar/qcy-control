@@ -184,6 +184,56 @@
             </StackPanel>
         </Border>
 
+        <!-- Connection: both settings restart the earbuds to apply -->
+        <TextBlock Text="Connection" Style="{StaticResource Section}" />
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Multipoint" />
+                        <TextBlock Text="Stay connected to two devices · buds restart" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
+                                  IsChecked="{Binding Multipoint, Mode=OneWay}"
+                                  Command="{Binding ToggleMultipointCommand}">
+                        <ToggleButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static local:AllTrue.Instance}">
+                                <Binding Path="CanControl" />
+                                <Binding Path="HasMultipoint" />
+                            </MultiBinding>
+                        </ToggleButton.IsEnabled>
+                    </ToggleButton>
+                </Grid>
+
+                <Border Style="{StaticResource Divider}" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="LDAC" />
+                        <TextBlock Text="Hi-res codec on Android · buds restart" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
+                                  IsChecked="{Binding Ldac, Mode=OneWay}"
+                                  Command="{Binding ToggleLdacCommand}">
+                        <ToggleButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static local:AllTrue.Instance}">
+                                <Binding Path="CanControl" />
+                                <Binding Path="HasLdac" />
+                            </MultiBinding>
+                        </ToggleButton.IsEnabled>
+                    </ToggleButton>
+                </Grid>
+            </StackPanel>
+        </Border>
+
         <!-- Sounds -->
         <TextBlock Text="Sounds" Style="{StaticResource Section}" />
         <Border Style="{StaticResource Card}">

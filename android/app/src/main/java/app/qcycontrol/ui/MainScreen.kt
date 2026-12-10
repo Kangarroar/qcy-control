@@ -62,6 +62,8 @@ class Actions(
     val gameMode: (Boolean) -> Unit,
     val wear: (Boolean) -> Unit,
     val promptVolume: (Int) -> Unit,
+    val multipoint: (Boolean) -> Unit,
+    val ldac: (Boolean) -> Unit,
 )
 
 @Composable
@@ -85,6 +87,8 @@ fun MainScreen(ui: UiState, actions: Actions) {
             NoiseCard(ui, actions)
             Section("Behaviour")
             BehaviourCard(ui, actions)
+            Section("Connection")
+            ConnectionCard(ui, actions)
             Section("Sounds")
             SoundsCard(ui, actions)
             if (ui.message.isNotEmpty()) {
@@ -259,6 +263,26 @@ private fun BehaviourCard(ui: UiState, actions: Actions) = QcyCard {
         checked = ui.device.wear?.enabled == true,
         enabled = ui.canControl && ui.device.wear != null,
         onChange = actions.wear,
+    )
+}
+
+// Both settings restart the earbuds to apply, so the link drops for ~10 s.
+@Composable
+private fun ConnectionCard(ui: UiState, actions: Actions) = QcyCard {
+    SwitchRow(
+        title = "Multipoint",
+        subtitle = "Stay connected to two devices · buds restart",
+        checked = ui.device.multipoint == true,
+        enabled = ui.canControl && ui.device.multipoint != null,
+        onChange = actions.multipoint,
+    )
+    HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Palette.Track)
+    SwitchRow(
+        title = "LDAC",
+        subtitle = "Hi-res codec · buds restart",
+        checked = ui.device.ldac == true,
+        enabled = ui.canControl && ui.device.ldac != null,
+        onChange = actions.ldac,
     )
 }
 

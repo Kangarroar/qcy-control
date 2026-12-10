@@ -4,7 +4,10 @@
 //   Qcy.Probe chars                  read every readable A001 characteristic
 //   Qcy.Probe listen [seconds]       print every notification (use touch gestures meanwhile)
 //   Qcy.Probe send <op> <hex params> write one command, then read the opcode back
+//   Qcy.Probe script <file>           one connection, one step per line:
+//                                       send <op> <hex> | query <op> | read <char> | write <char> <hex> | wait <ms> | # note
 //
+// Set QCY_MATCH (e.g. "MeloBuds") to only accept devices whose name contains it.
 // Output never includes Bluetooth addresses.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -102,8 +105,53 @@ switch (mode)
         break;
     }
 
+    case "script":
+    {
+        foreach (var raw in File.ReadAllLines(args[1]))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            if (line.StartsWith('#'))
+            {
+                Console.WriteLine(line);
+                continue;
+            }
+
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var hex = string.Concat(parts.Skip(2));
+            Drain();
+            switch (parts[0])
+            {
+                case "send":
+                    await Send(QcyPacket.Pack(ParseByte(parts[1]), Convert.FromHexString(hex)));
+                    Print("ack ", Collect(TimeSpan.FromMilliseconds(900)));
+                    break;
+                case "query":
+                    await Send(QcyPacket.Pack(0xFE, [ParseByte(parts[1])]));
+                    Print("read", Collect(TimeSpan.FromMilliseconds(700)));
+                    break;
+                case "read":
+                {
+                    var value = await connection.ReadAsync(CharUuid(parts[1]));
+                    Console.WriteLine($"  {parts[1]} = {(value is null ? "—" : Convert.ToHexString(value))}");
+                    break;
+                }
+                case "write":
+                    Console.WriteLine($"  write {parts[1]} {hex}");
+                    await connection.WriteAsync(CharUuid(parts[1]), Convert.FromHexString(hex));
+                    Print("note", Collect(TimeSpan.FromMilliseconds(900)));
+                    break;
+                case "wait":
+                    Print("note", Collect(TimeSpan.FromMilliseconds(int.Parse(parts[1], CultureInfo.InvariantCulture))));
+                    break;
+            }
+        }
+
+        break;
+    }
+
     default:
-        Console.Error.WriteLine("modes: sweep | chars | listen | send");
+        Console.Error.WriteLine("modes: sweep | chars | listen | send | script");
         return 1;
 }
 
@@ -150,6 +198,11 @@ static string Describe((DateTime At, Guid Uuid, byte[] Value) r)
         : string.Join(" | ", commands.Select(c => $"{c.Opcode:X2}: {Convert.ToHexString(c.Parameters)}"));
 }
 
+static void Print(string label, List<(DateTime At, Guid Uuid, byte[] Value)> items) =>
+    Console.WriteLine($"  {label}: " + (items.Count == 0 ? "—" : string.Join("  ", items.Select(Describe))));
+
+static Guid CharUuid(string shortId) => Guid.Parse($"0000{shortId.PadLeft(4, '0')}-0000-1000-8000-00805f9b34fb");
+
 static string Label(Guid uuid) => uuid.ToString("D")[4..8];
 
 static byte ParseByte(string text) =>
@@ -157,13 +210,19 @@ static byte ParseByte(string text) =>
 
 static async Task<IBluetoothDeviceConnection> ConnectAsync(WindowsBluetoothTransport transport)
 {
+    var match = Environment.GetEnvironmentVariable("QCY_MATCH");
+    bool Accept(string? name) => string.IsNullOrEmpty(match) || (name?.Contains(match, StringComparison.OrdinalIgnoreCase) ?? false);
+
     var saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QcyControl", "device.txt");
     if (File.Exists(saved) && ulong.TryParse(File.ReadAllText(saved).Trim(), NumberStyles.HexNumber, null, out var address))
     {
         try
         {
-            return await transport.ConnectAsync(new BluetoothDeviceInfo(
+            var c = await transport.ConnectAsync(new BluetoothDeviceInfo(
                 "saved", "QCY", address, address, null, 0, short.MinValue, 0, 0, 0, false, false, false, DateTimeOffset.UtcNow));
+            if (Accept(c.Name)) return c;
+            Console.WriteLine($"Skipping {c.Name} (QCY_MATCH={match})");
+            await c.DisposeAsync();
         }
         catch
         {
@@ -172,7 +231,19 @@ static async Task<IBluetoothDeviceConnection> ConnectAsync(WindowsBluetoothTrans
     }
 
     Console.WriteLine("Scanning…");
-    var device = (await transport.ScanForQcyDevicesAsync(TimeSpan.FromSeconds(10))).FirstOrDefault()
-        ?? throw new InvalidOperationException("No QCY earbuds found.");
-    return await transport.ConnectAsync(device);
+    foreach (var device in await transport.ScanForQcyDevicesAsync(TimeSpan.FromSeconds(10)))
+    {
+        if (!Accept(device.Name)) continue;
+        try
+        {
+            var c = await transport.ConnectAsync(device);
+            if (Accept(c.Name)) return c;
+            await c.DisposeAsync();
+        }
+        catch
+        {
+            // try the next one
+        }
+    }
+    throw new InvalidOperationException("No matching QCY earbuds found.");
 }

@@ -42,6 +42,8 @@ data class QcyState(
     val wear: WearDetection? = null,
     val promptVolume: Int? = null,
     val promptVolumeMax: Int = 15,
+    val multipoint: Boolean? = null,
+    val ldac: Boolean? = null,
 )
 
 class QcyException(message: String) : Exception(message)
@@ -112,8 +114,8 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
         read(QcyUuids.FIRMWARE)?.takeIf { it.size >= 3 }?.let { v ->
             _state.update { it.copy(firmware = formatVersion(v)) }
         }
-        // Opcodes the MeloBuds Pro answers (wind/LDAC/multipoint are not supported there).
-        for (opcode in intArrayOf(0x2C, 0x17, 0x09, 0x1D)) query(opcode)
+        // Opcodes the MeloBuds Pro answers (0x2A wind detection gets no reply there).
+        for (opcode in intArrayOf(0x2C, 0x17, 0x09, 0x1D, 0x24, 0x23)) query(opcode)
     }
 
     suspend fun refreshBattery() {
@@ -156,6 +158,20 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
         val target = value.coerceIn(0, max)
         send(0x1D, QcyPacket.pack(0x1D, target, max))
         confirm(0x1D) { it.promptVolume == target }
+    }
+
+    suspend fun setMultipoint(enabled: Boolean) = writeExpectingRestart(0x24, enabled) { it.copy(multipoint = enabled) }
+    suspend fun setLdac(enabled: Boolean) = writeExpectingRestart(0x23, enabled) { it.copy(ldac = enabled) }
+
+    /**
+     * Multipoint (0x24) and LDAC (0x23) restart the earbuds to apply (MeloBuds Pro fw 2.0.6): no ack,
+     * the link drops and the reconnect reads the value back. Off reads back as 00.
+     */
+    private suspend fun writeExpectingRestart(opcode: Int, enabled: Boolean, assume: (QcyState) -> QcyState) {
+        trace("0x%02X: write, earbuds restart to apply".format(opcode))
+        write(QcyUuids.COMMAND, QcyPacket.pack(opcode, if (enabled) 0x01 else 0x02))
+        _state.update(assume)
+        runCatching { query(opcode) } // a model that doesn't restart answers here
     }
 
     private suspend fun confirm(opcode: Int, check: (QcyState) -> Boolean) {
@@ -209,6 +225,8 @@ class QcyBleClient(private val context: Context, val device: BluetoothDevice, pr
             0x1D -> if (p.isNotEmpty()) _state.update {
                 it.copy(promptVolume = p.u(0), promptVolumeMax = if (p.size >= 2 && p.u(1) > 0) p.u(1) else it.promptVolumeMax)
             }
+            0x24 -> if (p.isNotEmpty()) _state.update { it.copy(multipoint = p.u(0) == 0x01) }
+            0x23 -> if (p.isNotEmpty()) _state.update { it.copy(ldac = p.u(0) == 0x01) }
             0x2F -> if (p.size >= 2) _state.update { it.copy(battery = Battery.parse(p)) }
         }
     }

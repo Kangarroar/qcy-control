@@ -55,6 +55,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             client.SetGameModeAsync(client.State.GameModeEnabled != true)));
         ToggleWearCommand = new AsyncCommand(_ => Run(client =>
             client.SetWearDetectionAsync(client.State.WearDetectionEnabled != true)));
+        ToggleMultipointCommand = new AsyncCommand(_ => Run(async client =>
+        {
+            await client.SetMultipointAsync(client.State.MultipointEnabled != true);
+            SetMessage("Earbuds restart to apply this · reconnecting");
+        }));
+        ToggleLdacCommand = new AsyncCommand(_ => Run(async client =>
+        {
+            await client.SetLdacAsync(client.State.LdacEnabled != true);
+            SetMessage("Earbuds restart to apply this · reconnecting");
+        }));
         RefreshCommand = new AsyncCommand(_ => Run(client => client.RefreshAsync()));
         _loop = ConnectionLoopAsync(_lifetime.Token);
     }
@@ -76,6 +86,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public ICommand SetLevelCommand { get; }
     public ICommand ToggleGameModeCommand { get; }
     public ICommand ToggleWearCommand { get; }
+    public ICommand ToggleMultipointCommand { get; }
+    public ICommand ToggleLdacCommand { get; }
     public ICommand RefreshCommand { get; }
 
     // ── Header ───────────────────────────────────────────────────────────
@@ -132,6 +144,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public bool HasGameMode => _state?.GameModeEnabled is not null;
     public bool WearDetection => _state?.WearDetectionEnabled == true;
     public bool HasWearDetection => _state?.WearDetectionProtocol is not null and not QcyWearDetectionProtocol.Unknown;
+    public bool Multipoint => _state?.MultipointEnabled == true;
+    public bool HasMultipoint => _state?.MultipointEnabled is not null;
+    public bool Ldac => _state?.LdacEnabled == true;
+    public bool HasLdac => _state?.LdacEnabled is not null;
 
     // ── Prompt volume (raw device steps, 0..max) ─────────────────────────
     public double PromptVolumeMax => _state?.PromptVolumeMaximum ?? 15;
