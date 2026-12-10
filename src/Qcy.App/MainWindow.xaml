@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Qcy.App"
         Title="QCY Control"
-        Width="380"
+        Width="460"
         SizeToContent="Height"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
@@ -12,10 +12,11 @@
         FontFamily="{StaticResource UiFont}"
         FontSize="14"
         UseLayoutRounding="True">
-    <StackPanel Margin="18,12,18,16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <StackPanel Margin="20,12,20,18">
 
         <!-- Header -->
-        <Grid Margin="4,0,0,14">
+        <Grid Margin="4,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -45,52 +46,96 @@
 
         <!-- Battery -->
         <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <TextBlock Text="Battery" Style="{StaticResource Caption}" />
-                <UniformGrid Columns="3">
-                    <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="Left" Style="{StaticResource Sub}" />
-                        <TextBlock Text="{Binding LeftText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
-                        <ProgressBar Style="{StaticResource Level}" Value="{Binding LeftLevel, Mode=OneWay}" Tag="{Binding LeftLow}" Margin="0,6,0,4" />
-                        <TextBlock Text="{Binding LeftNote}" Style="{StaticResource Sub}" FontSize="11" />
-                    </StackPanel>
-                    <StackPanel Margin="6,0">
-                        <TextBlock Text="Right" Style="{StaticResource Sub}" />
-                        <TextBlock Text="{Binding RightText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
-                        <ProgressBar Style="{StaticResource Level}" Value="{Binding RightLevel, Mode=OneWay}" Tag="{Binding RightLow}" Margin="0,6,0,4" />
-                        <TextBlock Text="{Binding RightNote}" Style="{StaticResource Sub}" FontSize="11" />
-                    </StackPanel>
-                    <StackPanel Margin="12,0,0,0">
-                        <TextBlock Text="Case" Style="{StaticResource Sub}" />
-                        <TextBlock Text="{Binding CaseText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
-                        <ProgressBar Style="{StaticResource Level}" Value="{Binding CaseLevel, Mode=OneWay}" Tag="{Binding CaseLow}" Margin="0,6,0,4" />
-                        <TextBlock Text="{Binding CaseNote}" Style="{StaticResource Sub}" FontSize="11" />
-                    </StackPanel>
-                </UniformGrid>
-            </StackPanel>
+            <UniformGrid Columns="3">
+                <StackPanel Margin="0,0,14,0">
+                    <TextBlock Text="Left" Style="{StaticResource Sub}" />
+                    <TextBlock Text="{Binding LeftText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                    <ProgressBar Style="{StaticResource Level}" Value="{Binding LeftLevel, Mode=OneWay}" Tag="{Binding LeftLow}" Margin="0,6,0,4" />
+                    <TextBlock Text="{Binding LeftNote}" Style="{StaticResource Sub}" FontSize="11" />
+                </StackPanel>
+                <StackPanel Margin="7,0">
+                    <TextBlock Text="Right" Style="{StaticResource Sub}" />
+                    <TextBlock Text="{Binding RightText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                    <ProgressBar Style="{StaticResource Level}" Value="{Binding RightLevel, Mode=OneWay}" Tag="{Binding RightLow}" Margin="0,6,0,4" />
+                    <TextBlock Text="{Binding RightNote}" Style="{StaticResource Sub}" FontSize="11" />
+                </StackPanel>
+                <StackPanel Margin="14,0,0,0">
+                    <TextBlock Text="Case" Style="{StaticResource Sub}" />
+                    <TextBlock Text="{Binding CaseText}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" />
+                    <ProgressBar Style="{StaticResource Level}" Value="{Binding CaseLevel, Mode=OneWay}" Tag="{Binding CaseLow}" Margin="0,6,0,4" />
+                    <TextBlock Text="{Binding CaseNote}" Style="{StaticResource Sub}" FontSize="11" />
+                </StackPanel>
+            </UniformGrid>
         </Border>
 
         <!-- Noise control -->
+        <TextBlock Text="Noise control" Style="{StaticResource Section}" />
         <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <TextBlock Text="Noise control" Style="{StaticResource Caption}" />
+            <StackPanel IsEnabled="{Binding CanControl}">
                 <Border Background="{StaticResource Inset}" CornerRadius="15" Padding="4">
-                    <UniformGrid Columns="3" IsEnabled="{Binding CanControl}">
+                    <UniformGrid Columns="3">
                         <ToggleButton Content="Off" Style="{StaticResource Segment}"
                                       IsChecked="{Binding IsNoiseOff, Mode=OneWay}"
-                                      Command="{Binding SetNoiseCommand}" CommandParameter="Normal" />
-                        <ToggleButton Content="ANC" Style="{StaticResource Segment}"
+                                      Command="{Binding SetNoiseCommand}" CommandParameter="Off" />
+                        <ToggleButton Content="Noise cancelling" Style="{StaticResource Segment}"
                                       IsChecked="{Binding IsAnc, Mode=OneWay}"
-                                      Command="{Binding SetNoiseCommand}" CommandParameter="NoiseCancellation" />
+                                      Command="{Binding SetNoiseCommand}" CommandParameter="Anc" />
                         <ToggleButton Content="Transparency" Style="{StaticResource Segment}"
                                       IsChecked="{Binding IsTransparency, Mode=OneWay}"
                                       Command="{Binding SetNoiseCommand}" CommandParameter="Transparency" />
                     </UniformGrid>
                 </Border>
+
+                <!-- ANC scene: only while noise cancelling is on -->
+                <StackPanel Visibility="{Binding IsAnc, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Scene" Style="{StaticResource Sub}" Margin="2,16,0,8" />
+                    <Border Background="{StaticResource Inset}" CornerRadius="15" Padding="4">
+                        <UniformGrid Columns="5">
+                            <ToggleButton Content="Adaptive" Style="{StaticResource Chip}"
+                                          IsChecked="{Binding IsSceneAdaptive, Mode=OneWay}"
+                                          Command="{Binding SetSceneCommand}" CommandParameter="5" />
+                            <ToggleButton Content="Indoor" Style="{StaticResource Chip}"
+                                          IsChecked="{Binding IsSceneIndoor, Mode=OneWay}"
+                                          Command="{Binding SetSceneCommand}" CommandParameter="1" />
+                            <ToggleButton Content="Commute" Style="{StaticResource Chip}"
+                                          IsChecked="{Binding IsSceneCommuting, Mode=OneWay}"
+                                          Command="{Binding SetSceneCommand}" CommandParameter="2" />
+                            <ToggleButton Content="Noisy" Style="{StaticResource Chip}"
+                                          IsChecked="{Binding IsSceneNoisy, Mode=OneWay}"
+                                          Command="{Binding SetSceneCommand}" CommandParameter="3" />
+                            <ToggleButton Content="Wind" Style="{StaticResource Chip}"
+                                          IsChecked="{Binding IsSceneAntiWind, Mode=OneWay}"
+                                          Command="{Binding SetSceneCommand}" CommandParameter="4" />
+                        </UniformGrid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Strength: steps depend on the mode (4 for manual ANC scenes, 7 for transparency) -->
+                <StackPanel Visibility="{Binding ShowLevel, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Strength" Style="{StaticResource Sub}" Margin="2,16,0,8" />
+                    <Border Background="{StaticResource Inset}" CornerRadius="15" Padding="4">
+                        <ItemsControl ItemsSource="{Binding LevelOptions}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ToggleButton Content="{Binding Label}" Style="{StaticResource Chip}"
+                                                  IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                  Command="{Binding DataContext.SetLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  CommandParameter="{Binding Value}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </Border>
 
-        <!-- Settings -->
+        <!-- Behaviour -->
+        <TextBlock Text="Behaviour" Style="{StaticResource Section}" />
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <Grid>
@@ -136,11 +181,26 @@
                         </ToggleButton.IsEnabled>
                     </ToggleButton>
                 </Grid>
+            </StackPanel>
+        </Border>
 
-                <Border Style="{StaticResource Divider}" />
-
-                <TextBlock Text="Prompt volume" />
-                <TextBlock Text="Voice prompts and tones" Style="{StaticResource Sub}" Margin="0,2,0,8" />
+        <!-- Sounds -->
+        <TextBlock Text="Sounds" Style="{StaticResource Section}" />
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Prompt volume" />
+                        <TextBlock Text="Voice prompts and tones" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Style="{StaticResource Sub}" VerticalAlignment="Center">
+                        <Run Text="{Binding PromptVolume, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding PromptVolumeMax, Mode=OneWay}" />
+                    </TextBlock>
+                </Grid>
                 <Slider Style="{StaticResource Soft}" Minimum="0"
                         Maximum="{Binding PromptVolumeMax, Mode=OneWay}"
                         Value="{Binding PromptVolume, Mode=OneWay}"
@@ -170,4 +230,5 @@
         </TextBlock>
         <TextBlock Text="{Binding Firmware}" Style="{StaticResource Sub}" FontSize="11" Margin="4,0" />
     </StackPanel>
+    </ScrollViewer>
 </Window>

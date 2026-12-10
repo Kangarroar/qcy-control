@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Grow with content, but never past the screen; beyond that the content scrolls.
+        MaxHeight = SystemParameters.WorkArea.Height - 24;
         _viewModel = new MainViewModel(Dispatcher);
         DataContext = _viewModel;
         SourceInitialized += (_, _) => StyleTitleBar();

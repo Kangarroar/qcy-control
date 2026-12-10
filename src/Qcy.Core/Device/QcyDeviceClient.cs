@@ -147,6 +147,34 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Writes the exact 0x17 triple (mode, scene, level) and requires the earbuds to echo all
+    /// three bytes. MeloBuds Pro fw 2.0.6 resets out-of-range values (e.g. level 4) to 0, so an
+    /// exact match is what proves the setting was accepted.
+    /// </summary>
+    public async Task SetNoiseControlAsync(
+        byte mode,
+        byte scene,
+        byte level,
+        CancellationToken cancellationToken = default)
+    {
+        byte[] expected = [mode, scene, level];
+        var response = await SendAndAwaitAsync(0x17, QcyPacket.Pack(0x17, expected), cancellationToken);
+        if (response is null || !response.AsSpan().StartsWith(expected))
+        {
+            // Mode switches take a moment to settle; an early ack can still show the old state.
+            await Task.Delay(400, cancellationToken);
+            response = await QueryAsync(0x17, cancellationToken);
+        }
+
+        if (response is null || !response.AsSpan().StartsWith(expected))
+        {
+            throw new InvalidOperationException(
+                $"The earbuds kept noise control at {(response is null ? "an unknown state" : Convert.ToHexString(response))} " +
+                $"instead of {Convert.ToHexString(expected)}.");
+        }
+    }
+
     public Task SetGameModeAsync(bool enabled, CancellationToken cancellationToken = default) =>
         WriteAndConfirmAsync(0x09, QcyCommands.SetGameMode(enabled), cancellationToken);
 

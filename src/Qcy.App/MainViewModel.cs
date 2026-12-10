@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -29,8 +30,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public MainViewModel(Dispatcher ui)
     {
         _ui = ui;
-        SetNoiseCommand = new AsyncCommand(parameter => Run(client => client.SetNoiseModeAsync(
-            Enum.Parse<QcyNoiseMode>((string)parameter!))));
+        SetNoiseCommand = new AsyncCommand(parameter => Run(client => (string)parameter! switch
+        {
+            "Off" => client.SetNoiseControlAsync(ModeOff, 0x00, 0x00),
+            "Anc" => client.SetNoiseControlAsync(ModeAnc, SceneAdaptive, 0x00),
+            _ => client.SetNoiseControlAsync(ModeTransparency, 0x01, 0x04),
+        }));
+        SetSceneCommand = new AsyncCommand(parameter => Run(client =>
+        {
+            var scene = byte.Parse((string)parameter!);
+            var level = SceneHasLevel(scene)
+                ? (SceneHasLevel(Scene) ? Level : DefaultLevel)
+                : (byte)0x00;
+            return client.SetNoiseControlAsync(ModeAnc, scene, level);
+        }));
+        SetLevelCommand = new AsyncCommand(parameter => Run(client =>
+        {
+            var level = Convert.ToByte(parameter, CultureInfo.InvariantCulture);
+            return IsTransparency
+                ? client.SetNoiseControlAsync(ModeTransparency, Scene, level)
+                : client.SetNoiseControlAsync(ModeAnc, Scene, level);
+        }));
         ToggleGameModeCommand = new AsyncCommand(_ => Run(client =>
             client.SetGameModeAsync(client.State.GameModeEnabled != true)));
         ToggleWearCommand = new AsyncCommand(_ => Run(client =>
@@ -41,7 +61,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    // 0x17 = mode, scene, level. Values verified by readback on MeloBuds Pro fw 2.0.6:
+    // mode 01 ANC / 02 off / 03 transparency; ANC scene 05 adaptive (level fixed 0),
+    // 01 indoor, 02 commuting, 03 noisy (level 0–3), 04 anti-wind (level 0).
+    // Transparency sub-modes 00 and 01 take level 0–6; 02 has no level. Their meaning is not yet known.
+    private const byte ModeAnc = 0x01;
+    private const byte ModeOff = 0x02;
+    private const byte ModeTransparency = 0x03;
+    private const byte SceneAdaptive = 0x05;
+    private const byte DefaultLevel = 0x02;
+
     public ICommand SetNoiseCommand { get; }
+    public ICommand SetSceneCommand { get; }
+    public ICommand SetLevelCommand { get; }
     public ICommand ToggleGameModeCommand { get; }
     public ICommand ToggleWearCommand { get; }
     public ICommand RefreshCommand { get; }
@@ -72,6 +104,28 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public bool IsNoiseOff => _state?.NoiseMode == QcyNoiseMode.Normal;
     public bool IsAnc => _state?.NoiseMode == QcyNoiseMode.NoiseCancellation;
     public bool IsTransparency => _state?.NoiseMode == QcyNoiseMode.Transparency;
+
+    private byte Scene => IsAnc || IsTransparency ? _state!.NoiseControl!.SubScene : (byte)0;
+    private byte Level => IsAnc || IsTransparency ? _state!.NoiseControl!.NoiseValue : (byte)0;
+    private static bool SceneHasLevel(byte scene) => scene is >= 0x01 and <= 0x03;
+
+    /// <summary>How many strength steps the current mode accepts (0 = none).</summary>
+    private int LevelCount =>
+        IsAnc && SceneHasLevel(Scene) ? 4
+        : IsTransparency && Scene is 0x00 or 0x01 ? 7
+        : 0;
+
+    public bool ShowLevel => LevelCount > 0;
+
+    public IReadOnlyList<LevelOption> LevelOptions => Enumerable.Range(0, LevelCount)
+        .Select(index => new LevelOption($"{index + 1}", (byte)index, Level == index))
+        .ToArray();
+
+    public bool IsSceneAdaptive => Scene == 0x05;
+    public bool IsSceneIndoor => Scene == 0x01;
+    public bool IsSceneCommuting => Scene == 0x02;
+    public bool IsSceneNoisy => Scene == 0x03;
+    public bool IsSceneAntiWind => Scene == 0x04;
 
     // ── Toggles ──────────────────────────────────────────────────────────
     public bool GameMode => _state?.GameModeEnabled == true;
@@ -374,6 +428,8 @@ internal static class DeviceStore
         }
     }
 }
+
+public sealed record LevelOption(string Label, byte Value, bool IsSelected);
 
 internal sealed class AsyncCommand(Func<object?, Task> execute) : ICommand
 {
